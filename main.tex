@@ -1,0 +1,1445 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,enumitem,microtype,xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={A Polynomial-Time Algorithm for General 1-Dollo Persistent Phylogeny via Laminar Closure},
+  pdfauthor={Qian Peng and Peiwei Wu}
+}
+\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt,topsep=5pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cQ}{\mathcal{Q}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\emp}{\varnothing}
+\newcommand{\YES}{\textsc{yes}}
+\newcommand{\NO}{\textsc{no}}
+\DeclareMathOperator{\Close}{Close}
+
+\title{A Polynomial-Time Algorithm for General\\
+1-Dollo Persistent Phylogeny via Laminar Closure}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 12, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A binary character gained at most once and lost at most once has support
+equal to the difference of two nested clades. We prove an extension theorem
+for families of such differences. Given a realizable family, one can impose additional
+clades exactly when a single propagation rule closes without a crossing.
+The proof projects a realization onto representatives of disjoint blocks
+and expands the representatives back into blocks. This yields a deterministic
+algorithm for general rooted 1-Dollo persistent phylogeny, including
+characters already active at the root. On an $n\times m$ matrix with
+$n,m\geq 1$ it takes $O(n^3m^3)$ time and $O(nm+n^2)$ space, including
+the output. It makes irrevocable choices and returns a tree with at
+most $2m$ edges on success.
+We examine an earlier proposed extension of skeleton recognition to
+general graphs. A four-row example disproves uniqueness of the next safe
+source, and a family of realizable matrices forces exponential exploration
+under a permitted order of recursive trials.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Suppose a character is present in two samples and absent in a third.
+The third sample might precede the gain, lie on a different branch, or
+descend from a loss. A choice between these explanations changes which
+groups of samples must descend from a common event. How can one commit
+to the next gain without first finding a tree that explains every column?
+
+Let $U$ index the $n$ rows of a binary matrix with $m$ columns. Write
+$S_i\subseteq U$ for the support of character $i$, the rows in which its
+bit is one. A \emph{rooted 1-Dollo persistent phylogeny} has the zero
+vector at the root. Each edge changes one bit. Over the entire tree each
+character has at most one gain ($0$ to $1$) and at most one loss ($1$ to
+$0$), with the loss below the gain. Every row must label a vertex with its
+state vector. Labels may occur at internal vertices or at the root, and
+several rows may label the same vertex. All other state vectors are optional
+and allowed. In the more general problem a specified subset of the $m$
+characters starts active at the root. Each such character has already been
+gained and can only be lost, at most once.
+
+\begin{theorem}\label{thm:main}
+General rooted binary 1-Dollo persistent phylogeny belongs to
+$\mathbf P$, including with a specified set of initially active characters.
+For $n,m\geq 1$ a deterministic algorithm decides feasibility in
+$O(n^3m^3)$ worst-case time and $O(nm+n^2)$ space, including the output,
+without backtracking. On every feasible input it constructs a witnessing
+tree with at most $2m$ edges.
+\end{theorem}
+
+We represent the tree by the root state vector, a parent index and a
+signed event for each non-root vertex, and one vertex index per row.
+The events on a path from the root determine the state at its endpoint.
+
+\paragraph{The choice of a gain.}
+A clade is the set of observed rows below a vertex, including rows at
+that vertex. If a gain spans an entire current component $W$, its loss
+must account for exactly $W\setminus S_i$. We ask whether this set can be
+imposed as a clade together with the losses already chosen. When a
+required clade overlaps a support without either containing the other,
+it determines both events of that character. The new clades may in turn
+determine further events. Theorem~\ref{thm:extension} shows that, on a
+feasible instance, the absence of a contradiction at the end of this
+process suffices. Thus the algorithm can take the first gain that passes
+the test, even if other gains would lead to different components.
+
+\paragraph{Component bounds.}
+The binary $(1,2)$-phylogeny question of Goldberg et al.\
+\cite[\S7(iii)]{goldberg} gives a classical formulation of the
+zero-root problem when one designates an all-zero taxon and permits
+arbitrary ancestral vectors. Assign the bound one to state one and two
+to state zero, counting connected regions of each state for each
+character. Rooting at the designated taxon gives at most one entrance
+into the connected region of ones. Each exit starts a new zero region,
+so there is at most one exit. Subdivide multichange edges into single
+changes and contract unchanged edges. Conversely, a persistent tree
+satisfies these component bounds and can carry an extra zero taxon at
+its root. The designated taxon supplies the same root for every character.
+
+\paragraph{Directed character trees.}
+Ma\v{n}uch, Patterson and Gupta~\cite{cladistic} studied generalized
+cladistic character compatibility for nonbranching character trees.
+For the zero-root problem take $0\to 1\to 2$ as the directed character
+tree. An observed one allows $\{1\}$ and an observed zero allows
+$\{0,2\}$. State 0 means the character has never been gained on this
+path, and state 2 records a loss. Labeling the vertices below each loss
+with state 2 gives a directed history. Identifying state 2 with zero
+recovers the binary history. The phylogeny itself may branch. If it
+too must be a path, the earlier consecutive-ones criterion applies
+\cite{cladistic}. A solution exists exactly when some common row order
+makes the ones of every column consecutive. Zeros before the interval
+can take state 0 and those after it state 2.
+
+\paragraph{Paired columns and constraints.}
+Bonizzoni, Braghin, Dondi and Trucco~\cite{paired} represented the gain
+and loss by a pair of columns and characterized feasible completions by
+red-black graph reductions (Theorems~1--2 of the cited preprint).
+Their framework converts the choice of a completion into the choice of
+a reduction order. Sections~\ref{sec:events} and~\ref{sec:components}
+give the two equivalences in the conventions used here. Our extension
+theorem supplies the test for a single step of the order.
+
+Bonizzoni, Carrieri, Della Vedova and Trucco~\cite{constrained} allow a
+specified zero entry to forbid a gain on the path to the corresponding species.
+They give a polynomial algorithm for an empty conflict graph and a
+search algorithm for the general case. A prescribed clade in our
+model constrains the hierarchy without forbidding persistence at
+individual matrix entries. Gusfield~\cite{gusfield} gave a
+sufficient test via galled trees and an integer linear programming
+formulation for general persistent phylogeny.
+
+\paragraph{Maximal supports and general instances.}
+Bonizzoni, Della Vedova, Soto Gomez and Trucco~\cite{maximal} gave a
+polynomial recognition algorithm for maximal graphs, where distinct
+supports are incomparable under inclusion. Their analysis gives
+$O(n^3m^2)$ time (end of \S5 of the cited preprint). As discussed there
+in \S6, passing to general graphs changes the behavior of partial
+reductions. For example, removing one maximal character can expose
+several previously hidden characters. The June 16, 2025 revision
+of a separate preprint by the same authors~\cite[\S8]{general} proposes
+a general algorithm based on uniqueness of a safe source after a first
+move. Sections~\ref{sec:uniqueness}--\ref{sec:layers} examine that step,
+the recursive search and its running time. The proof of
+Theorem~\ref{thm:main} is complete in Section~\ref{sec:algorithm} and
+uses all pending supports in every trial.
+
+In cancer phylogenetics, Feng and El-Kebir~\cite{dolphyin} use the
+consecutive-ones criterion for linear 1-Dollo trees. Their algorithm,
+\emph{Dolphyin}, recursively decomposes the general problem into linear
+pieces. Our construction works directly
+with branching trees, with no restriction on the number of solutions
+of a maximal subinstance.
+
+\section{Event sets and restriction}\label{sec:events}
+
+Two sets $D,S$ \emph{cross} if $D\cap S$, $D\setminus S$ and
+$S\setminus D$ are all nonempty. A family is \emph{laminar} if it has no
+crossing pair. We say that two sets are compatible if they do not cross.
+We allow $U$, singletons and coincident event sets. The empty set
+denotes an omitted event.
+
+\begin{lemma}[Paired columns {\cite{paired}}]\label{lem:pairs}
+A zero-root tree exists if and only if there are sets
+$B_i\subseteq U\setminus S_i$ such that, with $A_i=S_i\cup B_i$,
+all the $A_i,B_i$ form a laminar family. These sets yield a tree with
+at most $2m$ edges.
+\end{lemma}
+
+\begin{proof}
+Fix a placement of the rows in a witnessing tree. Take $A_i$ and $B_i$
+to be the row sets below the gain and loss edges, respectively. Use the
+empty set for a missing edge. The loss is below the gain, so
+$S_i=A_i\setminus B_i$. Two edges are comparable by ancestry or have
+disjoint descendant sets.
+
+Conversely, set both events of an empty support to $\emp$, which only
+deletes constraints. Order the distinct nonempty event sets by inclusion.
+Attach each to its smallest strict superset, placing an artificial zero
+root above the maximal sets. The parent is well defined since all strict
+supersets of a nonempty member form a chain. Replace the incoming edge
+of each set by a path with one edge per event on that set. For nonempty
+$S_i$ a nonempty $B_i$ is strictly below $A_i$. Thus events on the same
+path may be ordered arbitrarily, even when they have different signs.
+
+Place each row at the end of the path for the smallest event set
+containing it, or at the root if there is none. Its path from the root
+contains precisely the events whose sets contain the row. This realizes
+all states, including repeated rows, using at most two edges per character.
+\end{proof}
+
+The paired columns are the indicators of $A_i,B_i$. A positive entry
+gives $(1,0)$, and a zero gives either $(0,0)$ or $(1,1)$. Two completed
+columns cross precisely when the patterns $10,01,11$ all occur. The
+zero root supplies $00$ even when the matrix has no such row on these
+columns. Requiring all four patterns among the observations would change
+the test.
+
+For a family $\cF$ of supports and a family $\cQ$ of prescribed sets,
+write $\Phi(\cF,\cQ)$ if one can choose pairs as in
+Lemma~\ref{lem:pairs} for which
+\[
+             \cQ\ \cup\ \{A_i,B_i:S_i\in\cF\}
+             \quad\text{is laminar}.
+\]
+For bare prescriptions, $\Phi(\cF,\cQ)$ expresses compatibility with
+a laminar hierarchy. A prescribed set need not occur as the descendant
+set of a vertex once edges without events are contracted. For instance,
+with two rows and no characters either singleton can be prescribed,
+although the event tree consists only of the root.
+
+An initially active character contributes its zero set $D$ to $\cQ$
+and supplies an actual event whenever $D\ne\emp$. Start its bit at one
+and place its unique loss on the incoming path for $D$, including when
+$D=U$. If $D=\emp$ no loss is needed. Duplicate supports can be solved
+once and their event labels copied onto the same paths.
+
+\paragraph{Restriction.}
+One may delete characters or requirements and restrict to any row set
+$W\subseteq U$. Intersect each retained set with $W$. Containment and
+disjointness persist, and
+$(A_i\cap W)\setminus(B_i\cap W)=S_i\cap W$. This applies even when
+the original witness used gains extending outside $W$.
+
+\section{Extension by laminar closure}\label{sec:closure}
+
+If $D=\{2,3,4\}$ is required and $S=\{1,2\}$, a gain containing
+rows 1 and 2 must contain all of $D$. The loss must remove rows 3 and 4
+together. Extending that loss outside $D$ would make it cross $D$ at
+once, since row 2 must survive.
+
+\begin{lemma}[Forcing rule]\label{lem:force}
+If $D\in\cQ$ and $S_i$ crosses $D$, every witness to
+$\Phi(\cF,\cQ)$ has
+\begin{equation}\label{eq:force}
+            A_i=D\cup S_i,\qquad B_i=D\setminus S_i .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The gain meets $D$ and contains a point outside it, so $D\subseteq A_i$.
+The loss contains $D\setminus S_i$ and misses $D\cap S_i$. Both sets
+are nonempty, hence laminarity forces $B_i\subseteq D$.
+Now $B_i\cap S_i=\emp$ and $A_i=S_i\cup B_i$ give the two equalities.
+\end{proof}
+
+\paragraph{The closure procedure.}
+Start $\Close(\cF,\cQ)$ with the distinct nonempty members of $\cQ$.
+Fail if two cross. Process each member $D$ once against every support.
+For each crossing insert the two sets in~\eqref{eq:force}, skipping
+duplicates and failing immediately if an insertion crosses a member
+already present. Process the new sets as well. Return the resulting
+family when no set remains to be processed. A support serves as a test
+in this procedure and need not itself be a clade.
+
+For $n\geq 1$ a laminar family has at most $2n-1$ distinct nonempty
+members. Adjoin $U$ and all singletons. The inclusion tree then has $n$
+leaves and each internal node has at least two children. Thus at most
+$2n-1$ distinct insertions, including the initial sets, can succeed.
+Lemma~\ref{lem:force} implies inductively that every inserted set is
+necessary given the original requirements.
+
+A single sweep can leave two compatible new clades, one of which forces
+a set crossing the other on the next sweep. Section~\ref{sec:algorithm}
+gives a five-row example. At closure, each support still to be realized
+uses whole blocks of the hierarchy at its smallest enclosing node.
+Projecting any unconstrained witness onto one row per block lets us
+realize these supports locally and then restore the blocks intact.
+
+\begin{theorem}[Extension by laminar closure]\label{thm:extension}
+For arbitrary supports $\cF$ and prescribed sets $\cQ$,
+\begin{equation}\label{eq:extension}
+ \Phi(\cF,\cQ)
+ \quad\Longleftrightarrow\quad
+ \Phi(\cF,\emp)\ \text{ and }\ \Close(\cF,\cQ)\text{ succeeds}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Necessity follows by forgetting $\cQ$ and by Lemma~\ref{lem:force}.
+For sufficiency fix an unconstrained witness. Augment the successful
+closure by $U$ and all singletons to obtain $\cH$. These additions
+cross no support. An empty ground set is immediate, and empty supports
+can use empty pairs.
+
+For each support crossing some $D\in\cH$, use~\eqref{eq:force} for
+one such $D$. Both sets belong to $\cH$ and their difference is the
+support. They are compatible with the entire hierarchy, so applying
+Lemma~\ref{lem:force} to this pair and any second crossing clade gives
+the same pair.
+
+Assign each remaining nonempty support $S$ to the smallest $H\in\cH$
+containing it. If $S=H$, use $(H,\emp)$. Otherwise the maximal proper
+members $H_1,\ldots,H_t$ inside $H$ partition $H$, since all singletons
+are present. Each $H_j$ meeting $S$ lies in $S$. Indeed, crossing is
+excluded and $S\subseteq H_j$ contradicts minimality. Thus $S$ is a
+union of children of $H$.
+
+Choose one $h_j\in H_j$ per child. Restrict the fixed witness to these
+representatives and the unresolved characters assigned to $H$. Expand
+each resulting event set $E$ to
+\[
+                   E^\uparrow=\bigcup_{j:\,h_j\in E}H_j .
+\]
+Disjointness of the blocks makes expansion preserve inclusions,
+disjointness and differences. In particular each expanded difference
+recovers its entire support. The expanded events at $H$ are laminar
+and compatible with $\cH$.
+
+Events constructed at disjoint nodes are disjoint. At a strict descendant
+of $H$ they all lie in a single child of $H$, which each expansion at
+$H$ contains or misses entirely. This proves compatibility across all
+nodes and with the pairs fixed by~\eqref{eq:force}, as required.
+\end{proof}
+
+The witness used in this proof is an existence argument. The algorithm
+can enlarge the requirements of a feasible instance whenever closure
+succeeds, without knowing a witness. The factor $\Phi(\cF,\emp)$ in
+\eqref{eq:extension} is essential. Empty requirements pass closure
+even on an impossible matrix.
+
+\section{Components and red-black reduction}\label{sec:components}
+
+Use a hypergraph on the remaining rows. Its black edges are the nonempty
+pending supports, and its red edges are the nonempty required loss sets.
+The incidence graph is the red-black graph. In particular the red
+neighbors of an active character are the rows \emph{lacking} it.
+Write $W$ for the row set of a component. Isolated rows impose no further
+conditions. A character of either color is universal in its component
+when its edge equals $W$.
+
+\begin{lemma}[Component rules]\label{lem:components}
+The following rules hold for feasibility.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item An instance is feasible exactly when each component is feasible.
+\item A red edge equal to $W$ may be deleted. A black edge equal to $W$
+may be assigned $(W,\emp)$ and deleted.
+\item In a component with an edge and no universal red edge, every
+local solution has a black character with gain set $W$.
+\item Requiring a chosen black character $i$ to have gain $W$ is
+equivalent to deleting its support and adding the red edge
+$W\setminus S_i$, omitting an empty edge.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i) restrict a witness to each component. Conversely take the union
+of local witnesses, whose sets in different components are disjoint.
+For (ii) work on the row set $W$ before any resulting split. The set
+$W$ is compatible with every local set, so it can always be restored,
+as can the pair $(W,\emp)$.
+
+For (iii) take the maximal distinct sets among local gains and red edges.
+They are pairwise disjoint and cover $W$. Every input edge lies in one
+of them. Two or more maximal sets would therefore disconnect the
+component. The sole maximal set is $W$, and by hypothesis it is a gain.
+For (iv) subtraction determines the loss. Conversely restore the gain
+$W$ above a local solution satisfying that loss requirement.
+\end{proof}
+
+\begin{corollary}[Successful reduction {\cite{paired}}]\label{cor:reduce}
+Starting with the supports black, a successful red-black reduction
+exists exactly when a persistent tree exists. The same holds with the
+zero sets of initially active characters present as red edges.
+\end{corollary}
+
+\begin{proof}
+Realizing a black character replaces its incidences by red incidences
+to its complementary rows in the \emph{current} component. This is
+Lemma~\ref{lem:components}(iv). A free red character spans its component,
+so (ii) permits deletion, recording the one loss on that set. A red
+character with no incident edges needs no loss. By (i)--(iii), in a
+feasible graph we can delete a free edge or realize a gain from a local
+solution. Each step removes a pending gain or a remaining loss, so this
+exhausts the graph. Conversely start with the empty solutions and undo
+the steps. Parts (i), (ii) and (iv) restore compatible events at each
+step. Lemma~\ref{lem:pairs} constructs the tree.
+\end{proof}
+
+In the 2012 formulation~\cite[Definition~2 and \S4 of the preprint]{paired},
+black universals can remain in the order while free red vertices are
+removed. In the cleanup convention used below for
+\cite[Definitions~9 and~12]{general}, we also realize black universals
+eagerly and remove isolates. Free red vertices are always tested in
+their own current components, including newly separated components.
+Part (ii) shows that these conventions give the same existence criterion.
+The equivalence concerns the existence of a successful order. Different
+orders can fail or yield different trees.
+
+\section{The recognition algorithm}\label{sec:algorithm}
+
+In a component $W$, the trial for $S$ proposes the pair
+$(W,W\setminus S)$. Its first set is automatically compatible with
+every local event. Test the second set against the old requirements
+and \emph{all} pending supports of the component, including those strictly
+contained in other supports. We keep only the actual outstanding losses
+between trials. The additional clades found during propagation may be
+discarded.
+
+\begin{center}
+\setlength{\fboxsep}{8pt}
+\fbox{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\small
+\textbf{Recognition by laminar closure}\par
+\begin{enumerate}[label=\arabic*.,leftmargin=2.4em,itemsep=2pt,topsep=4pt]
+\item Let $P$ contain the distinct nonempty supports of initially inactive characters.
+\item Let $R$ contain the distinct nonempty zero sets of initially active characters.
+\item If two sets in $R$ cross, return \NO.
+\item \textbf{While} $P\ne\emp$ \textbf{do}
+\item \quad Choose a component $W$ of $P\cup R$ containing a pending support.
+\item \quad Let $\cF$ and $\cQ$ be the members of $P$ and $R$, respectively, in $W$.
+\item \quad If $W\in\cQ$, remove $W$ from $R$ and restart at line 4.
+\item \quad \textbf{For each} $S\in\cF$ in any fixed order \textbf{do}
+\item \qquad Set $D\gets W\setminus S$.
+\item \qquad \textbf{If} $\Close(\cF,\cQ\cup\{D\})$ succeeds \textbf{then}
+\item \qquad\quad Record $(W,D)$ for $S$ and its copies, and delete $S$ from $P$.
+\item \qquad\quad If $D\ne\emp$, insert $D$ into $R$.
+\item \qquad\quad Restart at line 4.
+\item \quad Return \NO\ if all trials failed.
+\item Return \YES\ and construct the tree from the recorded events.
+\end{enumerate}
+\end{minipage}}
+\end{center}
+
+Record the initially prescribed losses at initialization and give each
+empty inactive support the empty pair. One set in $R$ can stand for
+several losses. Removing it from $R$ leaves all event records intact.
+When $P$ is empty, the remaining red sets are laminar and can be
+cleared from the outside in.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+\emph{Completeness.}
+Suppose the current instance is feasible. Deleting a universal red
+edge preserves feasibility by Lemma~\ref{lem:components}. Otherwise a
+local solution has a black gain $W$ by part (iii) of that lemma. Its
+loss is a clade of that solution, so the corresponding trial passes by
+necessity in Theorem~\ref{thm:extension}.
+
+Consider \emph{any} passing trial, possibly for a different character.
+Forgetting the red sets shows $\Phi(\cF,\emp)$. Theorem~\ref{thm:extension}
+now gives a solution with every old requirement and the proposed $D$.
+In that solution replace the tested character's pair by $(W,D)$.
+Both sets are compatible with every other event, and their difference
+is $S$. Part (iv) of Lemma~\ref{lem:components} makes the updated
+instance feasible. Thus every committed choice preserves feasibility
+and the algorithm accepts every feasible input.
+
+\emph{Soundness.}
+Suppose the algorithm accepts. Initially the red family passed the
+crossing test. Each new red edge passed that test in its component, and
+distinct components are disjoint. Consequently the final red family
+is laminar. Undo the operations using Lemma~\ref{lem:components}.
+Every recorded gain was an entire component when chosen. The operations
+only split components, so every later edge is contained in that gain
+or disjoint from it. The required loss was retained until it could be
+removed as a universal set or left in the terminal family. Reversal
+therefore restores the recorded pairs themselves as a laminar
+certificate. Lemma~\ref{lem:pairs} and its initially active variant
+construct the tree, with at most $2m$ edges.
+
+\emph{Time and space.}
+Use incidence vectors of length $n$ and deterministic lists. There are
+at most $m$ gain commitments and $m$ red removals, charging each
+insertion, including a reinsertion, to a separate loss. Growing one
+component from a pending edge takes $O(n^2m)$ time by scanning the lists
+until the row set stops growing. At most $n$ scans can enlarge it.
+Only iterations that commit a gain or reject make trials. Each such
+iteration uses at most the number of remaining pending supports, giving
+at most $m^2$ trials in total.
+
+The initial red compatibility check and duplicate elimination cost
+$O(nm^2)$. Thereafter at most $2n-1$ distinct nonempty requirements
+coexist. A trial processes $O(n)$ sets against at most $m$ supports,
+with at most two attempted insertions per test. Comparing one proposed
+set with the whole current family takes $O(n^2)$ time, including duplicate
+detection. Initializing a trial from the compatible list and checking
+its proposed loss fits the same budget. Thus a trial takes $O(n^3m)$
+time. Inclusion comparisons for reconstruction take $O(nm^2)$ time,
+including assignment of the rows. The total is $O(n^3m^3)$.
+The input and event records take $O(nm)$ space, and a single closure
+list and its queue use $O(n^2)$ more. For each distinct event set we
+retain only its smallest strict superset, if any, during reconstruction.
+The root state vector, a parent index and signed event for each non-root
+vertex, and one vertex index per row occupy $O(m+n)$ words. Storing an
+$m$-bit state at every vertex could take $\Theta(m^2)$ bits. With the
+compact representation the working space and output together use
+$O(nm+n^2)$ words for $n,m\geq 1$. If either dimension is zero, the
+root alone suffices.
+\end{proof}
+
+\paragraph{Why propagation must continue.}
+For single-digit row indices write $124$ for $\{1,2,4\}$, and similarly
+for other sets. On five rows take, in order,
+\[
+                         12,\quad 13,\quad 124,\quad 145.
+\]
+Trying $124$ as a full gain requires $35$. Testing $35$ against the
+supports adds $135,5$ from $13$ and $1345,3$ from $145$. All five
+required sets are compatible. Now $12$ crosses the new clade $135$,
+forcing the gain $1235$, which crosses $1345$. The trial fails, although
+the matrix is feasible. Losses $45,245,5,2$ in column order give a
+witness. The second sweep is what prevents the algorithm from committing
+to the wrong gain.
+
+\section{Safe sources after a realization}\label{sec:uniqueness}
+
+We now consider the general-graph argument in \cite[\S8]{general}.
+All references to numbered definitions, remarks, propositions, theorems
+and algorithms in that preprint use the
+\href{https://arxiv.org/html/1611.01017v2}{HTML rendering of arXiv:1611.01017v2}
+of June 16, 2025. The \href{https://arxiv.org/pdf/1611.01017v2}{PDF}
+uses section-based numbering. Proposition~74, Algorithm~2 and Theorem~75
+there appear as Proposition~8.1, Algorithm~8.1 and Theorem~8.2,
+respectively. In the PDF the paragraph on the degenerate shortcut
+precedes the floated pseudocode.
+
+Proposition~74 asserts that realizing a safe source of the active
+skeleton of a reducible graph in the full graph leaves an active
+skeleton with a unique safe source. We first give a smallest branching
+example, then trace what can happen to characters hidden in the
+original skeleton.
+
+\subsection{Conventions for sources and safety}
+
+In a component $W$ the positive species set of a black character is its
+support. For a red character with neighborhood $D$ it is $W\setminus D$.
+Definitions~24--27 compare positive sets and take maximality among
+black characters. The \emph{ordinary skeleton} $G^M$ keeps the maximal
+black supports and their incident species. The \emph{active skeleton}
+$G^A$ also keeps red characters and their neighbors. We apply the
+distinct-species convention of Remark~8 after projection. Equal row
+profiles give one poset element and count once in Definition~36.
+The original rows remain distinct in the full graph. For equal positive
+character sets we retain one representative, choosing black in a mixed
+tie under Definition~27.
+
+The \emph{signature} of a projected row in $G^M$ is the set of maximal
+black characters it carries. By Definition~19 the Hasse diagram orders
+the observed signatures by inclusion. A source is a minimal nonempty
+signature in that diagram. In particular the diagram uses the projected
+rows, which may have lost black incidences in forming $G^M$.
+
+Definition~13 calls a graph reducible if it is connected, has no
+universal character of either color and admits a reduction. For safety
+tests we extend this convention to residual graphs. After each gain
+we clean up as in Section~\ref{sec:components}, accept an empty result
+and test each remaining component separately for a reduction. A
+projected skeleton may itself have universals. We form the signatures
+before cleanup and allow those universals to be realized or removed
+in a reduction. For example, black $12$ and red $23$ form a cleaned
+component on $123$ with pair $(123,3)$ for the black character. Its
+ordinary projection consists of a single universal on $12$.
+
+Applied directly to $G^A$, Definitions~2, 11 and~20 test a species
+by its incident characters of both colors. Its incidence set must be
+minimal under inclusion, every order of its black characters must
+isolate it, and the result must admit a reduction in each order.
+We call such a row a \emph{safe species of $G^A$}. The \emph{active
+list} imposes a further filter. It starts with sources of the ordinary
+diagram of $G^M$ and keeps a signature if some representative is safe
+in $G^A$. A safe species of $G^A$ can project to a sink of the ordinary
+diagram, as in Section~\ref{sec:empty}.
+
+For the chain test of Definitions~46 and~48, start with the source and
+follow a nontrivial saturated path to a sink of the ordinary diagram.
+Realize the additional characters on each arc in the active graph.
+The source must be realizable and the path must create no red
+$\Sigma$-graph, equivalently no crossing red neighborhoods. Indeed
+the three nonempty parts of a crossing supply the three row vertices
+of the induced five-vertex path.
+
+The competing moves in the next examples have singleton signatures.
+In the four-row example and the two examples with nondegenerate
+skeletons at both stages, the competing rows have no red incidences
+and are also minimal under inclusion of \emph{positive} character sets in $G^A$.
+
+\subsection{A dimension-minimal example}\label{sec:tiny}
+
+Consider the matrix
+\[
+\begin{array}{c|ccc}
+ & A & X & Y\\ \hline
+1&1&0&0\\
+2&1&1&0\\
+3&1&0&1\\
+4&0&1&1
+\end{array}
+\qquad
+\begin{aligned}
+ S_A&=123,\\
+ S_X&=24,\\
+ S_Y&=34.
+\end{aligned}
+\]
+All supports are maximal. Row 1 is a source. Gaining $A$ isolates
+row 1 and leaves on $234$ the black supports $24,34$ and the red
+neighborhood $D_A=4$. This component is connected. Its ordinary
+signatures are $X,Y,XY$, where juxtaposition lists the characters
+present. Rows 2 and 3 are sources of the nontrivial chains $X<XY$
+and $Y<XY$.
+
+Gaining $X$ at row 2 leaves red neighborhoods $3,4$ and makes $Y$
+universal on $34$. Removing $Y$ frees each red character in its own
+component. Gaining $Y$ at row 3 works by interchanging rows 2 and 3
+and characters $X,Y$. These reductions prove safety of the initial
+source and of both residual sources, with a red character still active
+at the choice. For example the event pairs for $A,X,Y$ can be
+\[
+                   (1234,4),\qquad (234,3),\qquad(34,\emp).
+\]
+The two choices have distinct profiles. This contradicts Proposition~74.
+
+\paragraph{Minimality.}
+Consider a nonempty cleaned residual component with two distinct next
+black source signatures after a realization that isolates a row.
+At least one gain has been used and two incomparable nonempty signatures
+require at least two remaining black characters. Thus at least three
+columns are needed. A connected incidence component with an edge on one
+or two rows has a universal character, since connecting two rows
+requires an edge containing both. At least three rows must therefore
+remain after cleanup, and at least one has disappeared. The example
+attains both bounds with no initial universal. A terminal result is
+possible even on three rows without an initial universal. With black
+supports $12,23$, gaining $12$ at row 1 leaves red $3$ and makes $23$
+universal. Cleanup clears the graph, so there is no further choice.
+
+\subsection{Hidden columns and nondegenerate skeletons}\label{sec:hidden}
+
+On four rows take $A=123$, $T=234$, $X=24$, $Y=34$. The last two
+supports lie strictly under $T$. Realizing $A$ at row 1 makes $T$
+universal on $234$. Its removal exposes exactly the active graph of
+Section~\ref{sec:tiny}, with all positive character sets distinct.
+
+A non-maximal example with three columns on five rows is
+$X=12$, $Y=134$, $A=1235$. Realize $A$ at row 5. The residual has
+red neighborhood $4$. Rows 2 and 3 witness the safe singleton signatures
+$X,Y$ under Definition~2 and the ordinary diagram. Gaining $X$ leaves
+loss $34$ and makes $Y$ universal on $134$. Gaining $Y$ instead leaves
+loss $2$, and $X$ clears on $12$ while the red $4$ clears separately.
+As a convention check only, take $A=1234$, $X=23$, $Y=34$ on four rows.
+Realizing $A$ explicitly leaves no red vertex and two choices. The
+initial universal puts this $4\times3$ variant outside the hypothesis
+of Proposition~74.
+
+For comparison the finite check in Section~\ref{sec:checks} exhausts
+connected feasible $4\times3$ inputs with distinct rows, distinct
+nonconstant columns and at least one non-maximal column. It keeps
+moves isolating an actual projected source representative in the full
+graph, with a nonempty reducible residual and no equality of positive
+sets between a red and a maximal black character. Every such outcome
+has one next signature on the filtered active list.
+
+\paragraph{A nondegenerate example at both stages.}
+We evaluate Definition~36 on distinct projected row profiles. A skeleton
+on black character set $I$ is degenerate when these are exactly the signatures
+$I\setminus\{i\}$ for $i\in I$, possibly also $I$. Consider
+\[
+\begin{array}{c|cccc}
+ & A&X&Y&Z\\ \hline
+1&1&1&0&0\\
+2&0&1&1&0\\
+3&1&0&1&1\\
+4&1&0&0&1\\
+5&1&0&0&0
+\end{array}
+\qquad
+\begin{aligned}
+ A&=1345,& X&=12,\\
+ Y&=23,& Z&=34.
+\end{aligned}
+\]
+Initially $A,X,Y$ are maximal and $Z\subsetneq A$ is hidden.
+Row 5 carries only $A$. Realizing it removes row 5 and leaves the
+connected component on $1234$ with black supports $12,23,34$ and
+red neighborhood $2$. The ordinary signatures in row order are
+$X,XY,YZ,Z$. Both endpoints are safe, as the following reductions show.
+\begin{enumerate}
+\item Gain $X$ on $1234$, requiring $34$. Gain $Y$ on $234$,
+requiring $4$. Now $Z$ is universal on $34$ and the red sets clear.
+\item Gain $Z$ on $1234$, requiring $12$. Gain $Y$ on $123$,
+requiring $1$. Now $X$ is universal on $12$ and the red sets clear.
+\end{enumerate}
+The original red $2$ is compatible throughout both reductions. Deleting
+$Z$ from a witness with first gain $A$ preserves that start by
+restriction, so row 5 is safe both on the initial skeleton and in the
+full graph. Each ordinary skeleton has three maximal characters and a
+singleton pattern, excluding degeneracy. The two residual chains
+$X<XY$ and $Z<YZ$ are active under Definition~48. The old diagram
+could not record the second endpoint, which appears when $Z$ becomes
+maximal.
+
+\paragraph{Two nonempty continuations.}
+On six rows take
+\[
+                (A,X,Y,Z)=(12456,123,234,345).
+\]
+All four supports are maximal and the six projected rows are distinct.
+Gaining $A$ at row 6 leaves red $3$ and ordinary profiles
+$X,XY,XYZ,YZ,Z$ in row order. Both the initial and residual ordinary
+skeletons are nondegenerate. Row 1 starts the active chain $X<XY<XYZ$,
+and row 5 starts $Z<YZ<XYZ$.
+
+Gaining $X$ at row 1 leaves the component on $2345$ with black
+$234,345$ and red $3,45$. Gaining $Z$ at row 5 instead leaves the
+component on $1234$ with black $123,234$ and red $3,12$. Each component
+is connected, nonempty and free of universals. Gaining $Y$ requires
+loss $5$ in the first case and $1$ in the second. Cleanup then finishes
+both reductions. The loss tuples in the original column order are
+\[
+                (3,45,5,\emp) \qquad\text{and}\qquad (3,\emp,1,12).
+\]
+Thus the initial source is safe, and each competing move leaves a
+reducible graph even in the strict sense of Definition~13.
+
+\paragraph{Two independent components.}
+On seven rows take the six black supports
+\[
+              1234,\quad 234567,\quad 23,\quad 34,\quad 56,\quad 67 .
+\]
+The graph is connected. Realizing the first column at row 1 makes the
+second universal and creates red neighborhood $567$. After the second
+column clears, this red edge is universal in its own component and
+also clears. The all-black components on $234$ and $567$ each consist
+of two overlapping pairs. Either endpoint gain reduces its component,
+so each has two safe sources. This also proves safety of the initial
+move and shows how cleanup can remove every active character.
+
+\section{Which source lists suffice?}\label{sec:search}
+
+Lines 6--7 of Algorithm~2 request safe species of $G^M$. The outline
+and proof of Theorem~75 discuss safe species of $G^A$. Applying
+Definitions~2, 11 and~20 directly to $G^A$ does not require a source
+of the ordinary diagram. We therefore distinguish the filtered active
+list below from the broader test suggested by that prose.
+
+Line 14 assigns the status of a recursive call to the current status.
+The pseudocode leaves rollback, early success and the success return
+for a nonempty call implicit. The proof describes a retry from the
+original graph. We analyze the following explicit rules for those trials.
+
+\begin{enumerate}
+\item Work on one cleaned component at a time. The \emph{ordinary list}
+consists of safe source signatures of $G^M$. The \emph{active list}
+starts with all sources of the same ordinary diagram and tests their
+representatives for safety in $G^A$, as in Section~\ref{sec:uniqueness}.
+\item For a candidate, realize its \emph{projected black characters}
+in the full graph, skipping characters already cleared. Clean up after
+each gain. Accept this trial if every remaining component succeeds.
+On failure restore the input of the call and try the next candidate.
+The empty graph succeeds. A red crossing or an exhausted list fails.
+Recursive results are not memoized.
+\item Test separately the instruction in the \S8 outline to realize all
+maximal characters of a degenerate ordinary skeleton in arbitrary order.
+We apply Definition~36 to distinct projected profiles. This batch,
+called the \emph{shortcut}, replaces the candidate list at that call.
+\end{enumerate}
+
+Theorem~66 concerns computing safe species in an active skeleton with
+nondegenerate ordinary skeleton. To separate list computation from
+the effect of using a list, the finite tests compute safety directly.
+They try all orders of a projected signature and check actual residual
+reducibility on the selected projection. A separate variant implements
+the nontrivial saturated-chain test of Definition~48. The branching
+bounds in Section~\ref{sec:layers} allow unit cost for obtaining a list.
+
+\subsection{An empty active list despite a safe species}\label{sec:empty}
+
+Take the three arms $12,13,14$ on four rows and add the hidden singleton
+$1$. All three outer rows are safe initially. For instance, gain $12$.
+The active skeleton on $134$ now has black supports $13,14$ and red
+neighborhood $34$. Its ordinary sources are rows 3 and 4. Realizing
+$13$ adds red $4$, but black $14$ and red $34$ still connect all three
+rows. Row 3 has not been isolated. Row 4 fails symmetrically.
+
+Write $R$ for the red character with neighborhood $34$. The incidence
+sets in $G^A$ at rows 1, 3 and 4 are respectively
+\[
+               \{13,14\},\qquad \{13,R\},\qquad \{14,R\}.
+\]
+All three are minimal. In particular row 1 is incidence-minimal even
+though its ordinary signature is the sink. Gaining $14$ after $13$
+adds loss $3$ and frees first $34$ and then the singletons. The reverse
+order also clears $G^A$. Thus row 1 is a safe species under
+Definitions~2, 11 and~20. In the full graph the hidden singleton can
+then be realized on its own.
+
+The ordinary-source filter excludes row 1, so the active list is empty.
+Symmetry gives the same outcome after every initial choice. Without
+the shortcut the filtered active list rejects this feasible input.
+The ordinary list and the shortcut both succeed here.
+
+\subsection{Degenerate skeletons for which every batch order fails}\label{sec:shortcut}
+
+The following matrix and event pairs give an explicit feasible input.
+The column order is $P,Q,L,X,T$.
+\[
+\begin{array}{c|ccccc}
+ &P&Q&L&X&T\\ \hline
+1&1&1&0&0&1\\
+2&1&0&0&0&1\\
+3&0&0&1&0&1\\
+4&0&1&1&1&1\\
+5&0&0&0&1&0
+\end{array}
+\qquad\qquad
+\begin{array}{c|ccc}
+ i&S_i&A_i&B_i\\ \hline
+ P&12&12345&345\\
+ Q&14&1345&35\\
+ L&34&345&5\\
+ X&45&345&3\\
+ T&1234&12345&5
+\end{array}
+\]
+For a direct tree certificate take the path from the zero root with
+successive events
+\[
+              P^+,\quad T^+,\quad Q^+,\quad P^-,\quad
+              L^+,\quad X^+,\quad Q^- .
+\]
+Place row 2 after $T^+$, row 1 after $Q^+$ and row 4 after $X^+$.
+From the endpoint branch to row 3 by $X^-$ and to row 5 by
+$L^-,T^-$. Every signed event is used at most once.
+
+Only $X,T$ are maximal. The five projected rows are $T,T,T,XT,X$.
+The three copies of the $T$-only profile count once under our convention,
+giving the degenerate two-character
+skeleton $X,T,XT$ of Definition~36.
+Gaining $X$ first forces loss $123$ and makes $T$ universal on $1234$.
+Gaining $T$ first produces loss $5$. The remaining supports still
+connect all five rows, so an immediate gain of $X$ again forces $123$,
+and row 5 clears. Both orders leave black supports $12,14,34$ and the
+required set $123$ on $1234$. By~\eqref{eq:force}, $14$ forces loss
+$23$ and $34$ forces loss $12$. These losses cross.
+
+Thus the shortcut discards every solution. The ordinary list without
+the shortcut can gain $T$, expose $P$ and gain $P$ before $X$, as in
+the certificate with the first two gains interchanged. Row 5, carrying
+only $X$, also illustrates the distinction between safety in the
+skeleton and safety in the full graph. Its gain reduces the skeleton
+and even isolates the row in the full graph, yet the full residual
+is infeasible.
+
+\paragraph{Three maximal characters.}
+The degenerate case of Theorem~72 mentions at least three characters.
+Definition~36 and the \S8 shortcut give no such cutoff. The following
+six-row instance meets this threshold. Its losses are in column order.
+\[
+ \begin{aligned}
+ (S_1,\ldots,S_6)&=(12,14,34,456,12346,12345),\\
+ (B_1,\ldots,B_6)&=(3456,356,56,3,5,6).
+ \end{aligned}
+\]
+The gains $S_i\cup B_i$ and losses are laminar. The last three supports
+are precisely the maximal ones. Calling them $C,D,E$ in order, we
+obtain the three co-singleton profiles $DE,CE,CD$ and the full profile
+$CDE$ after identifying equal rows. Until $C$ is gained it connects
+rows 5 and 6 to the path $12,14,34$ through row 4. Its loss must
+therefore be $123$. The other two maximal characters can lose only
+row 5 and row 6, respectively, and any such singleton losses clear
+once the batch ends. All six permutations leave black $12,14,34$
+and red $123$, the same infeasible component as above.
+
+The identification of projected rows matters in both examples.
+On a connected all-black input every row belongs to some maximal
+support. If the raw projected rows themselves satisfy Definition~36,
+each maximal support omits exactly one row, the unique species with
+the corresponding co-singleton profile. Each gain in the batch can
+then require at most a singleton loss.
+
+\subsection{Completeness of ordinary lists with full retries}\label{sec:ordinary}
+
+Proposition~28 supplies a maximal character that can start a reduction
+of both the full graph and its ordinary skeleton. A candidate in the
+ordinary list can require several gains. The following argument locates
+an entire signature among the gains spanning the component.
+
+\begin{lemma}\label{lem:ordinary}
+In a feasible connected component $W$ after cleanup, with at least one
+pending character, some safe source of the ordinary skeleton has a
+projected signature whose realization preserves feasibility of the
+full component. Here safety allows universals in the projection to be
+cleared by reduction, accepts an empty residual and tests each remaining
+component separately after cleanup.
+\end{lemma}
+
+\begin{proof}
+Fix a local solution. Lemma~\ref{lem:components} gives a black support
+$S$ with gain $W$. If $S\subsetneq T$ for another black support $T$,
+the gain of $T$ meets the loss $W\setminus S$ and contains $S$.
+Laminarity forces it to contain that loss as well, so it too equals
+$W$. We may therefore choose $S$ maximal.
+
+Put $D=W\setminus S$, a nonempty proper clade since universals have
+cleared. Every other distinct maximal support meets $D$. Consider
+the gains of maximal characters whose gains are proper subsets of $W$.
+Each such gain lies in $D$ or contains $D$. The gains containing $D$,
+together with $D$ itself, form a chain with a largest member
+$K\subsetneq W$. Thus $K$ contains every proper gain of a maximal
+character.
+
+A row outside $K$ belongs to $S$. All maximal characters it carries have
+gain $W$. Its ordinary signature contains a minimal nonempty observed
+signature $q$, so every character of $q$ also has gain $W$.
+
+Realize $q$ in any order. At each move replace the realized pair by its
+loss requirement, retain the other pairs and restrict them to the
+new components. Every pending member of $q$ still has gain equal to
+its entire current component. Automatic deletions only remove constraints.
+This preserves feasibility throughout. The argument applies also after
+first restricting to the ordinary skeleton's columns and components.
+There a row of signature $q$ loses every black incidence and receives
+no red incidence, since it carries each character being gained. It is
+isolated in every order, proving safety in that skeleton.
+\end{proof}
+
+Induction on the remaining events now gives completeness of the
+ordinary-list recursion with exact lists, full retries, conjunction
+over components and no shortcut. Corollary~\ref{cor:reduce} gives
+soundness. A representative of $q$ may retain hidden black neighbors
+in the full graph. The guarantee concerns the projected gains, and
+Section~\ref{sec:shortcut} shows why retries can be necessary.
+
+\section{Repeated branching in the recursive search}\label{sec:layers}
+
+Two safe choices at one step do not determine a search-tree bound.
+We construct a layer in which both trials require a fresh visit to
+the same smaller infeasible component. We then place the resulting
+search inside a realizable input, as required by the reducibility
+hypothesis of Theorem~75.
+
+\subsection{A layer with two visits to the previous instance}\label{sec:layer}
+
+Let $H$ be a connected all-black instance on $V$ without a universal
+character. For the second application we also allow one nonempty proper
+red neighborhood $D\subsetneq V$ that stays in this component.
+Adjoin four rows $a,b,c,d$, extend the old black columns by zeros,
+and retain $D$ if present. Write $E=V\cup\{a\}$. The three new black
+supports of $L(H)$ are
+\[
+               X=E\cup\{b\},\qquad Y=\{b,c\},\qquad Z=\{c,d\}.
+\]
+They are precisely the maximal black supports. The projected signatures
+on $E,b,c,d$ are $X,XY,YZ,Z$, respectively. The ordinary skeleton is
+nondegenerate. Rows $a,d$ carry only $X,Z$, respectively, even in the
+full graph. Any old red neighborhood lies inside the $X$-only class
+and misses $a$. Thus the two rows are incidence-minimal. The following
+traces establish safety on the projections and describe what each
+trial does to the full graph.
+
+\paragraph{Gaining \texorpdfstring{$X$}{X} first.}
+Its loss is $\{c,d\}$. Row $a$ disappears and $H$ separates immediately,
+with $D$ if present. On $b,c,d$ the black supports are $Y,Z$ and the
+red neighborhood is $\{c,d\}$. The source $Y$ at $b$ has loss
+$\{d\}$, after which $Z$ clears and the red sets clear. In the
+skeleton alone, $D$ became free as soon as $X$ was gained.
+
+\paragraph{Gaining \texorpdfstring{$Z$}{Z} first.}
+Its loss is $E\cup\{b\}$ and row $d$ disappears. The next maximal
+supports are $X,Y$. The source $Y$ at $c$ is safe in the active
+skeleton. Gaining it has loss $E$. Both $X$ and the loss of $Z$
+are now universal on $E\cup\{b\}$. Clearing them makes $E$ universal
+in its own remaining component. This exposes exactly $H$ on $V$,
+with $D$ if present. If the shortcut gains $X$ before $Y$ at this
+intermediate two-character skeleton, $X$ adds only the loss $\{c\}$.
+The red neighborhood $E\cup\{b\}$ maintains the connection through
+$b$ until $Y$ is gained. The same $H$ is exposed.
+
+Restricting the traces to the skeleton verifies the two active chains
+$X<XY$ and $Z<YZ$. Every new red set contains or misses $D$, and
+the red sets created along each trace are compatible. A red-crossing
+test therefore permits both trials. If $H$ is infeasible, so is $L(H)$
+by restriction. The $X$ trial has a solvable companion component, and
+the $Z$ trial must try the safe $Y$ continuation before it can report
+failure, unless the shortcut already exposes $H$. Thus the search
+visits $H$ at least twice with either source list and either convention
+at the intermediate degenerate skeleton.
+
+\subsection{An infeasible family and an exact call count}\label{sec:count}
+
+Take $H_0$ on four rows with black supports $12,13,24,34$. By symmetry
+try $12$ as the full gain guaranteed in a solution by
+Lemma~\ref{lem:components}. Its loss $34$ forces gains $134$ and $234$
+for $13$ and $24$, respectively. They cross. Hence $H_0$ is infeasible.
+The instance $L^k(H_0)$ has $4+4k$ rows and $4+3k$ columns. Iterating
+the two trials gives at least $2^k$ visits to $H_0$.
+
+For the active list without the shortcut, number the rows in the order
+of construction and visit components in increasing order of their
+row masks, stopping at the first failure. Let $C_k$ count calls,
+including the current one. The base has one call since its entire
+black graph is its skeleton and no candidate has a reducible residual.
+After $X$ the smaller failed instance precedes the companion on $b,c,d$.
+After $Z$ there is one two-column skeleton call and then the smaller
+failed instance. Only $Y$ is on that intermediate active list. Gaining
+$X$ would leave its source attached to the red $E\cup\{b\}$. Hence
+\[
+             C_0=1,\qquad C_k=2C_{k-1}+2,\qquad C_k=3\cdot 2^k-2.
+\]
+The count concerns calls of the recursion, even if its safety tests
+are supplied for free.
+
+\subsection{Exponential work on realizable inputs}\label{sec:yes}
+
+Write $[t]=\{1,\ldots,t\}$. Start on $V_0=[4]$ with the three black
+supports $12,14,34$. Append $k$ layers, numbering each new group in
+the order $a,b,c,d$, to obtain a black instance $J_k$ on $V_k=[4+4k]$.
+Imposing $D=123$ on $J_k$ makes it infeasible by restriction to the
+crossing losses in Section~\ref{sec:shortcut}. This is the red case
+of Section~\ref{sec:layer}. Its active search has the same recurrence
+as $C_k$ since at the base all three supports are maximal, the red
+character survives projection, and no source can leave a feasible
+residual.
+
+Now adjoin one row $N=5+4k$ and two black supports
+\[
+                X_*=[N]\setminus\{1,2,3\},\qquad T=[N-1] .
+\]
+Call this all-black instance $K_k$. It has $5+4k$ rows and $5+3k$
+columns. All old supports lie in $T$. Rows 1, 2 and 3 all project to
+$T$ alone. Counting this profile once gives the three signatures
+$T,X_*T,X_*$ and hence the degenerate skeleton of
+Section~\ref{sec:shortcut}. For $k=0$ we recover its five-row matrix.
+
+\paragraph{A uniform certificate.}
+Let $I_j=\{j,j+1,\ldots,N\}$. The middle three lines of the table
+apply for every layer appended to $t$ rows, where
+$t=4,8,\ldots,4k$.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Support & Gain & Loss\\
+\midrule
+$12$ & $[N]$ & $I_3$\\
+$14$ & $\{1\}\cup I_3$ & $\{3\}\cup I_5$\\
+$34$ & $I_3$ & $I_5$\\
+\midrule
+$[t+2]$ & $[N]$ & $I_{t+3}$\\
+$\{t+2,t+3\}$ & $I_{t+2}$ & $I_{t+4}$\\
+$\{t+3,t+4\}$ & $I_{t+3}$ & $I_{t+5}$\\
+\midrule
+$X_*$ & $I_3$ & $\{3\}$\\
+$T$ & $[N]$ & $\{N\}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Subtracting each loss gives the indicated support. All tails strictly
+inside $I_3$ used here start at 5 or later. They lie in $\{3\}\cup I_5$
+and miss $\{3\}$. The larger sets form the chain
+\[
+      \{3\}\cup I_5\ \subsetneq\ I_3\ \subsetneq\
+      \{1\}\cup I_3\ \subsetneq\ [N].
+\]
+This proves laminarity. In particular $K_k$ is connected, has no
+universal character and is reducible by Corollary~\ref{cor:reduce},
+so it satisfies the hypothesis of Theorem~75.
+
+\paragraph{The unsuccessful first trial.}
+The bare row $N$ witnesses the safe skeleton source $X_*$. Trying it
+first is an allowed ordering. Its loss is $D=123$, and $T$ clears,
+leaving $J_k$ with that red neighborhood. The recursion must spend
+at least $2^k$ base visits before it can try the other source. For
+the active list with the component order above, the failed subcall
+alone takes $3\cdot2^k-2$ calls. The ordinary list with full retries
+eventually succeeds by Lemma~\ref{lem:ordinary}.
+
+With the shortcut, even $T$ first followed immediately by $X_*$
+forces the same $D$. After $T$ the old instance and $X_*$ still
+connect all $N$ rows, and the loss $\{N\}$ clears when $X_*$ is
+gained. Both batch orders therefore lead to the same exponential
+search and rejection of a realizable input.
+
+The number of visits is exponential in the number of characters with
+linearly many rows. The argument counts recursive trials in the
+exploration tree for the two lists and retry rules of
+Section~\ref{sec:search}. Memoizing
+identical subinstances could merge the repeated visits in this family.
+Bounding the number of distinct states would require a separate
+argument. The algorithm of Section~\ref{sec:algorithm} avoids the
+repeated visits by testing each proposed loss before committing to it.
+
+\section{Boolean projections of completions}\label{sec:boolean}
+
+Can one describe the possible losses or relative positions of gains
+by a 2-CNF formula? For crossing supports $S_i,S_j$ the gains meet,
+so at least one of $A_i\subseteq A_j$ and $A_j\subseteq A_i$ holds.
+Both can hold. For example, if the complements are disjoint, both
+gains can equal $U$ and the complements can be their losses. Encoding
+the two weak inclusions as exclusive alternatives would lose this case.
+
+For a statement $P$ let $[P]$ denote its indicator. We give three exact
+projections, each taken over all laminar completions of the indicated
+columns. In the bit strings below the coordinates are read from left to
+right.
+
+\paragraph{Loss bits on three arms.}
+For $12,13,14$ on four rows, the possible loss triples are exactly
+\[
+                    (34,4,3),\quad (4,24,2),\quad (3,2,23).
+\]
+Some gain covers the component by Lemma~\ref{lem:components}. If it
+is the gain of $12$, its loss $34$ crosses both other supports and
+forces the remaining pairs by~\eqref{eq:force}. Symmetry gives the
+other two triples, and all three are laminar completions. Consequently
+\[
+       \bigl([3\in B_1],[4\in B_2],[2\in B_3]\bigr)
+                \quad\text{ranges over}\quad \{110,011,101\}.
+\]
+Complementing the three bits gives the exact-one relation. Four rows
+are minimal for such a signed exact-one test using one loss bit on
+each of three pairwise crossing supports. On three rows those supports
+must be the three pairs. The only possible loss bit for each pair is
+its missing row. At most one gain can remain a proper pair, and each
+choice of that pair as well as three full gains is feasible. This gives
+four patterns. Fewer than three rows cannot witness a crossing.
+
+\paragraph{Gain inclusions.}
+On $12,13,123,14$ consider the bits
+\[
+          [A_1\subseteq A_2],\qquad
+          [A_2\subseteq A_4],\qquad
+          [A_3\subseteq A_4].
+\]
+Restrict to columns $1,2,4$. The preceding triples give gain triples
+$(U,134,134)$, $(124,U,124)$ and $(123,123,U)$, respectively.
+The additional gain $A_3$ is $123$ or $U$. In the first two cases
+$123$ crosses a gain, so $A_3=U$ is forced. In the third case
+$A_4=U$. All three extend by taking $A_3=U$ and $B_3=4$.
+The exact projection is therefore $\{100,010,111\}$.
+
+\paragraph{Three negated literals.}
+For $12,13,1234,45$ on five rows the bits
+$([3\in B_1],[4\in B_2],[2\in B_4])$ realize
+$\{0,1\}^3\setminus\{111\}$. Here are witnesses for all seven patterns.
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Bits & $B_1$ & $B_2$ & $B_3$ & $B_4$\\
+\midrule
+$000$ & $\emp$ & $2$ & $5$ & $\emp$\\
+$001$ & $\emp$ & $2$ & $\emp$ & $123$\\
+$010$ & $45$ & $245$ & $5$ & $\emp$\\
+$011$ & $45$ & $245$ & $5$ & $2$\\
+$100$ & $3$ & $\emp$ & $5$ & $\emp$\\
+$101$ & $3$ & $\emp$ & $\emp$ & $123$\\
+$110$ & $345$ & $45$ & $5$ & $\emp$\\
+\bottomrule
+\end{tabular}
+\end{center}
+To exclude $111$, suppose that $3\in B_1$, $4\in B_2$ and
+$2\in B_4$. We have $2\in B_4\subseteq 123$ and $134\subseteq A_2$.
+If $B_4$ misses $A_2$, then $B_4=2$. Otherwise $B_4\subseteq A_2$
+since $4\notin B_4$. Now $2\in B_2$, so $B_4$ meets $B_2$ and
+must lie inside it since $4\in B_2\setminus B_4$. Again $B_4=2$,
+as $B_2$ excludes 1 and 3. Thus $A_4=245$. Both $A_1$ and $A_2$
+meet $A_4$ and contain row 1, forcing both to contain $A_4$. This
+gives the crossing losses $B_1=345$ and $B_2=245$, a contradiction.
+
+\paragraph{The majority obstruction.}
+Every relation defined by a 2-CNF formula is closed under coordinatewise
+majority. If the majority of three models falsified a binary clause,
+each of its literals would be false in at least two models. Some model
+would falsify both. The same reasoning covers unit clauses. For
+existential auxiliary variables choose full witnesses for the three
+tuples and take their majority before projecting. Closure thus survives
+existential quantification. The first two relations above have
+majorities $111$ and $110$, respectively, outside the relation. In
+the third, $110,101,011$ have majority $111$. Consequently none of
+these exact projections has a direct 2-CNF representation, even with
+existential auxiliary bits.
+
+\paragraph{Local consistency.}
+A truth table for one collection of columns does not determine which
+assignments extend across several collections. The four arms
+$12,13,14,15$ give a failure of the three-wise Helly property. Each
+triple is the feasible three-arm example with one unused row. All four
+are infeasible. A full gain for $12$ forces clade $345$, which in turn
+forces crossing losses $45,35$ for $13,14$. Symmetry excludes every
+possible full gain. Theorem~\ref{thm:extension} tests extendibility of
+a prescribed hierarchy without encoding the entire completion space.
+
+\section{Reproducible finite checks}\label{sec:checks}
+
+The companion program \texttt{verify\_1dollo\_polytime.py} runs on
+Python 3.9 or later using only the standard library. It runs in one
+process and one thread. The counts below are from the default suite
+on Python 3.9.7. The sampled counts are observations for the stated seeds.
+The \texttt{--fast} option selects a shorter suite. Both print
+\texttt{PASS} on success and raise an exception on a failed check.
+The general extension, running-time and branching claims follow from
+the proofs above. The finite comparisons test decisions, witnesses
+and the stated search conventions.
+
+\subsection{Independent decisions and certificate checks}
+
+\paragraph{Tree topologies.}
+The functions \texttt{shapes}, \texttt{labelings} and
+\texttt{tree\_index} enumerate unordered rooted binary trees on labeled
+leaves, including a stem above the top vertex. For a single bit they
+try no change or a legal flip on each edge. The second subtree receives
+the gain and loss budgets left by the first, enforcing the bounds over
+the whole tree. Each pattern indexes the topologies supporting it.
+Intersecting these indices over the columns tests for a common topology.
+The largest index has $13!!=135{,}135$ topologies on eight labeled rows.
+
+To justify this test for internal labels, attach a leaf by an unchanged
+edge for each internal or repeated label, prune unobserved branches,
+refine multifurcations with unchanged edges and suppress unary paths,
+retaining a stem. A gain followed by a loss of the same bit on a
+suppressed path can be omitted when the endpoint states agree.
+Conversely, on a common topology one can serialize changes of different
+bits along each edge and contract unchanged edges. The resulting tree
+has the required single-event labels.
+
+\paragraph{Completions and reductions.}
+The function \texttt{completions} enumerates subsets of the zero rows
+for each loss, testing both event sets for crossings against earlier
+sets. It uses neither closure nor components. The function
+\texttt{orders2012} enumerates black orders, removing only free red
+characters automatically. The separate search \texttt{reduce\_all}
+also clears black universals. These graph oracles cache small decision
+states. The branching experiment counts each call to \texttt{visit}
+inside \texttt{general}, including repeated visits to the same component.
+It excludes the work of the safety tests from the call count.
+
+\paragraph{Constructive recognition.}
+The functions \texttt{closure} and \texttt{greedy} implement the
+polynomial algorithm independently of the enumeration oracles. Columns
+are integer masks with row 1 in the least significant bit.
+For ordinary inputs \texttt{greedy(n, cols)} returns \texttt{None}
+on failure and a tuple of loss masks on success. The gains are recovered
+as $A_i=S_i\cup B_i$. The function \texttt{make\_tree} returns
+parent/event records and a vertex for each row. The root is vertex 0,
+edge $j$ creates vertex $j$, and signed one-based column indices label
+events. The root state is implicit in the column order. The tests
+encode each prescription as the zero set of an extra initially active
+bit, with these bits following the initially inactive ones.
+
+On acceptance, \texttt{certified} checks both certificates.
+The function \texttt{valid\_loss} checks the number of losses, the
+domains of all masks, $S_i\cap B_i=\emp$ and laminarity of the
+reconstructed gains, losses and prescribed sets. Disjointness gives
+the required difference since $A_i$ is defined as $S_i\cup B_i$.
+The independent replay in \texttt{valid\_tree} checks the support and
+prescription domains, parent and character indices, signed-event
+uniqueness throughout the tree, the state before each flip and the
+vertex and state of every row. It forbids regaining an initially active
+bit. The replay stores intermediate states for validation only.
+
+\paragraph{Coverage.}
+The following full-mode cases compare the constructive algorithm with
+tree enumeration, completion enumeration and both graph conventions.
+Suites overlap, and isomorphic inputs can contribute more than once.
+\begin{center}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Scope & \YES & \NO\\
+\midrule
+All labeled matrices, 1--3 rows and 1--4 columns & 5,050 & 0\\
+All labeled matrices, 4 rows and 1--4 columns & 69,832 & 72\\
+4 rows, arbitrary width after simplification & 864 & 160\\
+5 rows, at most 4 distinct nonconstant supports & 31,566 & 365\\
+6 rows, at most 3 distinct nonconstant supports & 39,654 & 120\\
+Connected non-maximal samples, 4--6 rows & 4,186 & 814\\
+7 rows and 8 columns, sampled & 5 & 59\\
+8 rows and 8 columns, sampled & 1 & 63\\
+8 rows and 8 columns, generated from hierarchies & 64 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+The distinct-support enumerations ignore column order. Constants and
+duplicates are redundant, and a singleton can use a singleton gain with
+no loss. On four rows this leaves six pairs and four triples, giving
+$2^{10}$ families for arbitrary width. The larger random and generated
+cases use seed \texttt{250718281}.
+
+\paragraph{Prescribed clades.}
+With three distinct nonconstant supports and two distinct nonconstant
+prescribed sets on four rows there are
+$\binom{14}{3}\binom{14}{2}=364\cdot91=33{,}124$ cases. The test
+compares~\eqref{eq:extension} with completion enumeration, graph
+reduction, the ordinary-list recursion of Lemma~\ref{lem:ordinary}
+and the constructive algorithm.
+
+A second test checks membership of required clades directly on the
+enumerated topologies. On four rows at most two distinct nontrivial
+proper clades can coexist, by the $2n-1$ bound after including the
+singletons and the whole set. The $1{,}024$ reduced support families
+and all prescriptions of zero, one or two such sets give
+$1{,}024(1+10+45)=57{,}344$ cases. Of these, $8{,}864$ are feasible
+and $48{,}480$ infeasible. This tests both~\eqref{eq:extension} and
+the constructed witnesses, including the decision when the
+unconstrained family is itself infeasible.
+
+\subsection{Source lists, layers and controls}
+
+Starting from nested supports, a path or three arms, the sample generator
+adds entries and columns and retains connected non-maximal instances.
+For seed \texttt{161101017} the full sample has $5{,}000$ inputs. The
+table counts feasible inputs rejected by each rule of
+Section~\ref{sec:search}. Both active-list rows restrict the candidates
+to sources of the ordinary diagram before testing safety in $G^A$.
+These counts do not test a search over all incidence-minimal safe
+species of $G^A$ under Definitions~2, 11 and~20.
+\begin{center}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Candidate rule in \texttt{general} & False negatives\\
+\midrule
+Ordinary list, no shortcut & 0\\
+Filtered active list, no shortcut & 1,405\\
+Filtered active list, degenerate shortcut & 642\\
+Active chains, degenerate shortcut & 1,082\\
+\bottomrule
+\end{tabular}
+\end{center}
+No rule returned a false positive. First-level trials of the filtered
+active list on feasible inputs yielded $8{,}177$ nonempty component
+occurrences, $1{,}983$ with multiple choices. Trials need not isolate
+a row in the full graph.
+
+Equal projected profiles count once in the poset and degeneracy test.
+Black takes precedence in a mixed tie of positive sets. The examples
+in Sections~\ref{sec:tiny}, \ref{sec:hidden} and \ref{sec:shortcut}
+do not depend on such a tie. The chain rule searches saturated paths
+from ordinary sources to sinks. Gains on each arc and in shortcut
+batches use increasing support masks. Direct safety requires success
+in every order of the source characters.
+
+\paragraph{Individual witnesses.}
+The function \texttt{small\_audit} checks the source lists, terminal
+case, projected universal and component split. Its restricted $4\times3$
+enumeration finds 84 eligible families and 24 retained moves. On six
+rows it checks both endpoint chains, the residual components, their
+reductions by $Y$ and both loss tuples. On the star it checks the
+incidences and both orders at the ordinary sink. It replays the exact
+five-column path and both branches of Section~\ref{sec:shortcut}
+independently of the tree built from the losses. It checks that both
+orders of the two-character batch and all six orders of the three-character
+batch yield the same infeasible residual.
+The function \texttt{port\_checks} enumerates the three Boolean
+projections, checks the bits and tree for each of the seven loss tuples
+in Section~\ref{sec:boolean}, and tests the four arms and each triple.
+
+\paragraph{Layered families.}
+In the full suite \texttt{tower\_checks} verifies rejection and exactly
+$3\cdot2^k-2$ calls on $L^k(H_0)$ for the active list without the
+shortcut through $k=8$. For $K_k$ it checks the displayed loss tuples
+and their trees separately from the recognizer's certificates, and
+checks that both batch orders expose $J_k$ with red $123$. It tries
+sources in decreasing order of their least representative row, so
+$X_*$ is tried first when the shortcut is off. Through $k=8$ the
+filtered active list with and without the shortcut and the chain rule
+with the shortcut all reject these feasible inputs in this order.
+Through $k=4$ the ordinary list accepts without the shortcut and
+rejects with it. The program checks at least $2^k$ \emph{total calls}
+per search on $K_k$. It does not separately count visits to the
+failed base or calls in the failed subcall. Section~\ref{sec:layers}
+proves those bounds.
+
+\paragraph{Controls.}
+Negative controls include two losses on sister branches, a repeated
+gain, a loss before a gain, a regain of an initially active character,
+bad parent or row references, reversed row assignments and an unknown
+coordinate. Both validators reject negative and oversized support and
+prescription masks. The loss checker also rejects out-of-range losses,
+crossing events, a loss touching a positive row and a crossing prescription.
+Other controls include one-shot iterators, a legal loss, coincident
+clades with both signs, empty dimensions, the infeasible four-cycle and its one-bit repair
+$12,13,24,4$, and the trial requiring a second propagation round in
+Section~\ref{sec:algorithm}. The program uses explicit exceptions.
+A syntax-tree check excludes direct calls to dynamic evaluation or
+execution, empty \texttt{pass} statements and Python \texttt{assert}
+statements.
+
+\section*{Author contributions and use of AI}
+Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\begin{thebibliography}{9}
+\raggedright
+
+\bibitem{goldberg}
+L.~A. Goldberg, P.~W. Goldberg, C.~A. Phillips, E.~Sweedyk, and T.~Warnow.
+\emph{Minimizing phylogenetic number to find good evolutionary trees}.
+Discrete Applied Mathematics \textbf{71}(1--3) (1996), 111--136.
+\href{https://doi.org/10.1016/S0166-218X(96)00060-1}{doi:10.1016/S0166-218X(96)00060-1}.
+
+\bibitem{cladistic}
+J.~Ma\v{n}uch, M.~Patterson, and A.~Gupta.
+\emph{Towards a Characterisation of the Generalised Cladistic Character
+Compatibility Problem for Non-branching Character Trees}.
+In \emph{Bioinformatics Research and Applications (ISBRA 2011)},
+Lecture Notes in Computer Science \textbf{6674}, Springer (2011), 440--451.
+\href{https://doi.org/10.1007/978-3-642-21260-4_41}{doi:10.1007/978-3-642-21260-4\_41}.
+
+\bibitem{paired}
+P.~Bonizzoni, C.~Braghin, R.~Dondi, and G.~Trucco.
+\emph{The binary perfect phylogeny with persistent characters}.
+Theoretical Computer Science \textbf{454} (2012), 51--63.
+\href{https://doi.org/10.1016/j.tcs.2012.05.035}{doi:10.1016/j.tcs.2012.05.035}.
+\href{https://arxiv.org/abs/1110.6739}{arXiv:1110.6739}.
+
+\bibitem{constrained}
+P.~Bonizzoni, A.~P.~Carrieri, G.~Della Vedova, and G.~Trucco.
+\emph{Explaining evolution via constrained persistent perfect phylogeny}.
+BMC Genomics \textbf{15}(Suppl~6) (2014), Article~S10.
+\href{https://doi.org/10.1186/1471-2164-15-S6-S10}{doi:10.1186/1471-2164-15-S6-S10}.
+Related preprint, \emph{Algorithms for the Constrained Perfect Phylogeny
+with Persistent Characters}, \href{https://arxiv.org/abs/1405.7497}{arXiv:1405.7497}.
+
+\bibitem{gusfield}
+D.~Gusfield.
+\emph{Persistent Phylogeny: A Galled-Tree and Integer Linear Programming Approach}.
+\href{https://arxiv.org/abs/1506.00678}{arXiv:1506.00678}, 2015.
+
+\bibitem{general}
+P.~Bonizzoni, G.~Della Vedova, M.~Soto Gomez, and G.~Trucco.
+\emph{On Computing the Dollo-1 phylogeny in polynomial time}.
+\href{https://arxiv.org/abs/1611.01017v2}{arXiv:1611.01017v2},
+submitted November 3, 2016, revised June 16, 2025.
+
+\bibitem{maximal}
+P.~Bonizzoni, G.~Della Vedova, M.~Soto Gomez, and G.~Trucco.
+\emph{On recognizing graphs representing persistent perfect phylogenies}.
+Natural Computing \textbf{24}(3) (2025), 781--795.
+\href{https://doi.org/10.1007/s11047-025-10039-4}{doi:10.1007/s11047-025-10039-4}.
+\href{https://arxiv.org/abs/2507.18281v1}{arXiv:2507.18281v1}.
+
+\bibitem{dolphyin}
+D.~W. Feng and M.~El-Kebir.
+\emph{Dolphyin: a combinatorial algorithm for identifying 1-Dollo phylogenies in cancer}.
+Algorithms for Molecular Biology \textbf{21}(1) (2026), Article~11.
+\href{https://doi.org/10.1186/s13015-026-00303-2}{doi:10.1186/s13015-026-00303-2}.
+
+\end{thebibliography}
+\end{document}
