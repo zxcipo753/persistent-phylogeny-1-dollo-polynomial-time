@@ -24,7 +24,7 @@
 \title{A Polynomial-Time Algorithm for General\\
 1-Dollo Persistent Phylogeny via Laminar Closure}
 \author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
-\date{December 12, 2026}
+\date{December 13, 2026}
 
 \begin{document}
 \maketitle
@@ -44,7 +44,8 @@ most $2m$ edges on success.
 We examine an earlier proposed extension of skeleton recognition to
 general graphs. A four-row example disproves uniqueness of the next safe
 source, and a family of realizable matrices forces exponential exploration
-under a permitted order of recursive trials.
+under a permitted order of recursive trials; the main theorems have also
+been formally verified in Lean~4.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -1382,8 +1383,46 @@ A syntax-tree check excludes direct calls to dynamic evaluation or
 execution, empty \texttt{pass} statements and Python \texttt{assert}
 statements.
 
+\section*{Formalization}
+The main results of this paper have also been formally verified end to end
+in Lean~4 (Lean~4.35.0; 10 files, 6,238 lines, with zero \texttt{sorry},
+\texttt{admit}, custom axioms, \texttt{native\_decide}, or unsafe constructs)
+in the \texttt{lean/} directory of the
+\href{https://github.com/zxcipo753/persistent-phylogeny-1-dollo-polynomial-time}{accompanying repository}
+and archival deposit.
+The module \texttt{PersistentPhylogeny.MainTheorem} exports the main
+theorem declarations \texttt{theorem1\_main}, \texttt{theorem1\_zero\_root}, and
+\texttt{theorem1\_full\_polytime} (Theorem~\ref{thm:main}, including the
+$\le 2m$ edge, $\le 2m$ outer-iteration, $\le m^2$ closure-trial, $\le 2n$
+active-set, and $\le 32n^3m^3$ bit-operation bounds),
+\texttt{lemma2\_main} (Lemma~\ref{lem:pairs}),
+\texttt{lemma3\_main} (Lemma~\ref{lem:force}),
+\texttt{theorem4\_main} and \texttt{theorem4\_close\_main}
+(Theorem~\ref{thm:extension}, together with \texttt{laminar\_card\_bound\_main}),
+\texttt{corollary6\_main} (Corollary~\ref{cor:reduce}), and
+\texttt{lemma7\_main} (Lemma~\ref{lem:ordinary}).
+The same module also exports formal proofs of the explicit families,
+exponential branching counts, and Boolean obstructions of
+Sections~\ref{sec:algorithm}--\ref{sec:boolean} (covering the two-sweep,
+four-row, six-row, shortcut, $H_0$, $J_k$, $K_k$, exact call-count,
+majority-closure, and four-arm Helly claims) together with the decidable
+non-vacuity witness \texttt{nonvacuity\_recognize\_yes\_and\_no}.
+
+Five definitional (\texttt{rfl}) specification gates---\texttt{spec\_gate\_rfl\_theorem1},
+\texttt{spec\_gate\_rfl\_lemma2}, \texttt{spec\_gate\_rfl\_lemma3},
+\texttt{spec\_gate\_rfl\_theorem4}, and \texttt{spec\_gate\_rfl\_corollary6}---equate
+the standalone statements in \texttt{PersistentPhylogeny.SpecGate} directly
+to the expanded textbook definitions. All 28 exported declarations depend
+solely on the three standard Lean axioms
+$\{\texttt{propext},\,\texttt{Classical.choice},\,\texttt{Quot.sound}\}$.
+The development compiles under \texttt{lake --wfail build} with zero
+warnings, exports 7,262 declarations via \texttt{leanexport}, and passes
+independent replay in \texttt{leanchecker}, \texttt{leanchecker-paranoid},
+and the independent Rust kernel \texttt{nanoda\_bin} (7,965 checked
+declarations, zero errors), reproducible via \texttt{lean/check\_lean.py}.
+
 \section*{Author contributions and use of AI}
-Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, verification scripting, and manuscript drafting.
+Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, verification scripting, Lean 4 formalization, and manuscript drafting.
 
 \begin{thebibliography}{9}
 \raggedright

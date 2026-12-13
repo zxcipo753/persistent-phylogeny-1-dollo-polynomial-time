@@ -1,7 +1,47 @@
 # A Polynomial-Time Algorithm for General 1-Dollo Persistent Phylogeny via Laminar Closure
 
-**Qian Peng** (corresponding author, [qianpeng@student.unimelb.edu.au](mailto:qianpeng@student.unimelb.edu.au)) and **Peiwei Wu**  
-December 12, 2026
+**Qian Peng** (corresponding author, [qianpeng@student.unimelb.edu.au](mailto:qianpeng@student.unimelb.edu.au)) and **Peiwei Wu** · Version 2.0.0 · December 13, 2026  
+[Read the preprint](main.pdf) · [LaTeX source](main.tex) · [Lean 4 formalization](lean/) · [Supplementary Python verifier](verify_1dollo_polytime.py)
+
+> **Quadruple-Kernel Lean 4 Formalization Verified:** `Lean 4.35.0 --wfail + leanchecker + leanchecker-paranoid + Rust nanoda_bin · 0 sorry · 7,965 declarations · 5 native rfl Spec-Gates`
+
+## Lean 4 Formalization (100% End-to-End Quadruple-Kernel Verified)
+
+All main theorems, polynomial complexity bounds, explicit counterexample families, exponential branching counts, and Boolean majority/Helly obstructions in the preprint are formally machine-checked end to end in **Lean 4 (`leanprover/lean4:v4.35.0`)** across **10 Lean files (6,238 lines)** with **`0 sorry`**, **`0 admit`**, **`0 custom axioms`**, **`0 native_decide`**, **`0 unsafe`**, and **`0` compiler warnings**. Every one of the 28 exported top-level declarations depends solely on the three standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) and passes independent quadruple-kernel replay:
+
+| Checker | Scope | Result |
+| --- | --- | --- |
+| Source audit (`check_lean.py`) | 10 Lean files (6,238 lines) | PASS (0 forbidden constructs) |
+| `lake --wfail build PersistentPhylogeny PersistentPhylogeny.MainTheorem` | Lean `v4.35.0` full library | PASS (0 warnings) |
+| `#print axioms` | 28 exported top-level theorems & gates | PASS (`propext`, `Classical.choice`, `Quot.sound` only) |
+| `leanexport` | 7,262 exported declarations (40,906,029 bytes) | PASS (`sha256=570128f10feaaf1e0df7d5ee6374a6f51d36967cf23c1628ebc40a062b5e4a4e`) |
+| `leanchecker --from-export` | Complete exported proof environment | PASS (0 errors) |
+| `leanchecker-paranoid --from-export` | Complete exported proof environment | PASS (0 errors) |
+| Rust `nanoda_bin` (4 threads) | 7,965 checked declarations | PASS (0 errors, 2.1 s; full suite 37.9 s) |
+
+### Key Verified Declarations and 5 Native `rfl` Specification Gates
+
+| Declaration (`PersistentPhylogeny.MainTheorem.*`) | Role | Source | Axioms |
+| --- | --- | --- | --- |
+| `theorem1_main`, `theorem1_zero_root`, `theorem1_full_polytime` | Theorem 1: exact recognition, $\le 2m$ edges, $\le 32n^3m^3$ bit operations, $O(nm+n^2)$ working space | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
+| `lemma2_main`, `lemma3_main`, `laminar_card_bound_main` | Lemma 2 (paired columns), Lemma 3 (forcing rule), $2n-1$ laminar bound | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
+| `theorem4_main`, `theorem4_close_main` | Theorem 4: extension by laminar closure (declarative and computable `close`) | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
+| `corollary6_main`, `lemma7_main` | Corollary 6 (red-black reduction), Lemma 7 (ordinary-list completeness) | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
+| `two_sweep_necessity_main`, `prop74_4x3_main`, `prop74_6x4_main`, `shortcut_5x5_6x6_main`, `infeasible_path_red123_main`, `infeasible_H0_main`, `activeCalls_exact_main`, `Kk_feasible_all_k_main`, `Jk_red123_infeasible_all_k_main`, `exists_2cnf_majority_main`, `three_arms_not_2cnf_main`, `four_arms_helly_main` | Sections 5–9 explicit families, $C_k = 3\cdot 2^k - 2$, all-$k$ realizability/infeasibility, majority/2-CNF & Helly obstructions | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Quot.sound` (and `Classical.choice` where classical) |
+| `spec_gate_rfl_theorem1`, `spec_gate_rfl_lemma2`, `spec_gate_rfl_lemma3`, `spec_gate_rfl_theorem4`, `spec_gate_rfl_corollary6` | 5 definitional `rfl` Spec-Gates against standalone [SpecGate.lean](lean/PersistentPhylogeny/SpecGate.lean) | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
+| `nonvacuity_recognize_yes_and_no` | Concrete decidable non-vacuity check (zero-root YES, initially-active YES, `H₀` NO) | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
+
+### One-Command Lean 4 Quadruple-Kernel Reproduction
+
+With Lean `v4.35.0` (`elan`), `leanexport`, `leanchecker`, `leanchecker-paranoid`, and `nanoda_bin` installed:
+
+```sh
+cd lean && python3 check_lean.py --report nanoda_report.txt
+```
+
+See [lean/nanoda_report.txt](lean/nanoda_report.txt) for the full recorded verification transcript.
+
+## Overview
 
 Given a binary matrix, can its rows occur in a rooted tree where each character is gained at most once and lost at most once across the whole tree? The usual root is all zero. A specified subset of characters may also start active and can then only be lost. A row may label the root or an internal vertex, and several rows may share a vertex.
 
@@ -54,7 +94,9 @@ Pass the zero masks of initially active characters as `fixed=` to all four funct
 
 | File | Contents |
 | --- | --- |
-| [main.tex](main.tex) | Manuscript, proofs, counterexamples, coverage tables and bibliography |
+| [main.tex](main.tex) | Manuscript, proofs, counterexamples, coverage tables, formalization summary and bibliography |
+| [main.pdf](main.pdf) | Compiled preprint PDF |
+| [lean/](lean/) | Complete Lean 4 formalization (10 `.lean` files, 6,238 lines), `lakefile.toml`, `lean-toolchain`, `lake-manifest.json`, [check_lean.py](lean/check_lean.py), and [nanoda_report.txt](lean/nanoda_report.txt) |
 | [verify_1dollo_polytime.py](verify_1dollo_polytime.py) | Constructive recognizer, independent decision procedures and finite checks |
 | [README.md](README.md) | Overview and reproduction instructions |
 | [CITATION.cff](CITATION.cff) | Machine-readable citation and preferred manuscript citation |
@@ -62,4 +104,4 @@ Pass the zero masks of initially active characters as `fixed=` to all four funct
 
 ## Citation
 
-Qian Peng and Peiwei Wu. [*A Polynomial-Time Algorithm for General 1-Dollo Persistent Phylogeny via Laminar Closure*](https://github.com/zxcipo753/persistent-phylogeny-1-dollo-polynomial-time). Preprint, December 12, 2026.
+Qian Peng and Peiwei Wu. [*A Polynomial-Time Algorithm for General 1-Dollo Persistent Phylogeny via Laminar Closure*](https://github.com/zxcipo753/persistent-phylogeny-1-dollo-polynomial-time). Preprint, December 13, 2026. Zenodo concept DOI: [10.5281/zenodo.25116759](https://doi.org/10.5281/zenodo.25116759).

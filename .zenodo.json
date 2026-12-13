@@ -2,8 +2,8 @@
   "title": "A Polynomial-Time Algorithm for General 1-Dollo Persistent Phylogeny via Laminar Closure",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "version": "1.0.0",
-  "publication_date": "2026-12-12",
+  "version": "2.0.0",
+  "publication_date": "2026-12-13",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -21,7 +21,9 @@
     "1-Dollo phylogeny",
     "laminar families",
     "polynomial-time algorithms",
-    "red-black graphs"
+    "red-black graphs",
+    "Lean 4",
+    "formal verification"
   ],
-  "description": "A binary character gained at most once and lost at most once has support equal to the difference of two nested clades. For a realizable family of such supports, additional prescribed clades are compatible exactly when propagation of forced gains and losses terminates without a crossing. Projecting a realization onto representatives of disjoint blocks and expanding those representatives proves sufficiency. The resulting deterministic algorithm recognizes general rooted binary 1-Dollo persistent phylogeny, including characters initially active at the root. On an n by m matrix with n, m ≥ 1 it uses O(n^3 m^3) time and O(nm + n^2) space including the compact output. On feasible inputs it constructs a tree with at most 2m edges without backtracking. Explicit families show that recursive trials of safe skeleton sources can require exponentially many visits on realizable inputs. Three projections of completions onto triples of bits fail majority closure and hence admit no direct 2-CNF representation even with existential auxiliary variables."
+  "description": "A binary character gained at most once and lost at most once has support equal to the difference of two nested clades. For a realizable family of such supports, additional prescribed clades are compatible exactly when propagation of forced gains and losses terminates without a crossing. Projecting a realization onto representatives of disjoint blocks and expanding those representatives proves sufficiency. The resulting deterministic algorithm recognizes general rooted binary 1-Dollo persistent phylogeny, including characters initially active at the root. On an n by m matrix with n, m ≥ 1 it uses O(n^3 m^3) time and O(nm + n^2) space including the compact output. On feasible inputs it constructs a tree with at most 2m edges without backtracking. Explicit families show that recursive trials of safe skeleton sources can require exponentially many visits on realizable inputs. Three projections of completions onto triples of bits fail majority closure and hence admit no direct 2-CNF representation even with existential auxiliary variables. The deposit includes a complete end-to-end Lean 4 formalization of the main theorems, explicit counterexample families, and Boolean obstructions (10 files, 6,238 lines), checked with standard Lean axioms only across 7,965 declarations."
 }

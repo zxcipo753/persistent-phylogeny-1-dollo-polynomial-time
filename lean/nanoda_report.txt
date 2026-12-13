@@ -1,0 +1,36 @@
+[1/6] Source audit OK: 10 files, 6238 lines, 0 forbidden constructs
+[2/6] `lake --wfail build PersistentPhylogeny PersistentPhylogeny.MainTheorem` exited 0 (0 warnings)
+[3/6] `#print axioms` OK:
+      - PersistentPhylogeny.MainTheorem.theorem1_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.theorem1_zero_root: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.theorem1_full_polytime: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.lemma2_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.lemma3_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.laminar_card_bound_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.theorem4_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.theorem4_close_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.corollary6_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.lemma7_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.two_sweep_necessity_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.prop74_4x3_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.prop74_6x4_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.shortcut_5x5_6x6_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.infeasible_path_red123_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.infeasible_H0_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.activeCalls_exact_main: ['propext', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.Kk_feasible_all_k_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.Jk_red123_infeasible_all_k_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.exists_2cnf_majority_main: ['propext', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.three_arms_not_2cnf_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.four_arms_helly_main: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.spec_gate_rfl_theorem1: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.spec_gate_rfl_lemma2: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.spec_gate_rfl_lemma3: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.spec_gate_rfl_theorem4: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.spec_gate_rfl_corollary6: ['propext', 'Classical.choice', 'Quot.sound']
+      - PersistentPhylogeny.MainTheorem.nonvacuity_recognize_yes_and_no: ['propext', 'Classical.choice', 'Quot.sound']
+[4/6] `leanexport` OK: 40906029 bytes, 7262 declarations, axioms=['Classical.choice', 'Quot.sound', 'propext'], sha256=570128f10feaaf1e0df7d5ee6374a6f51d36967cf23c1628ebc40a062b5e4a4e
+[5/6] `leanchecker --from-export`: Lean default kernel accepts the solution
+      `leanchecker-paranoid --from-export`: Lean default kernel accepts the solution
+[6/6] `nanoda_bin` (2.1s): Checked 7965 declarations with no errors
+ALL CHECKS PASSED in 37.9s
