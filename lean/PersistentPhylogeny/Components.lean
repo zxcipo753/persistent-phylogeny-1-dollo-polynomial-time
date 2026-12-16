@@ -5,9 +5,9 @@ public import PersistentPhylogeny.Closure
 @[expose] public section
 
 /-!
-# Hypergraph Components, Component Rules (Lemma 5), Red-Black Reduction (Corollary 6), and Ordinary-Source Completeness (Lemma 7)
+# Hypergraph Components, Component Rules (Lemma 5), Red-Black Reduction (Corollary 6), and Existence of a Full-Gain Signature (Lemma 7)
 
-Formalizes Section 4 (Lemma 5 and Corollary 6) and Section 6.3 (Lemma 7) of the paper:
+Formalizes Section 4 (Lemma 5 and Corollary 6) and Section 8.3 (Lemma 7) of the paper:
 - Hypergraph connected components (`componentOf`, `activeComponents`) and the computable
   fixed-point component grower `growComponent` (`≤ n` scans).
 - **Lemma 5 (`lemma5_i_components`, `lemma5_ii_red`, `lemma5_ii_black`,
@@ -17,8 +17,8 @@ Formalizes Section 4 (Lemma 5 and Corollary 6) and Section 6.3 (Lemma 7) of the 
 - **Lemma 7 (`lemma7_ordinary_source`)**: In any feasible cleaned connected component with
   at least one pending support, some inclusion-minimal nonempty signature `q` of the
   ordinary (maximal-black) skeleton has every character taking full gain `W` in a local
-  solution, so realizing `q` in any order preserves full feasibility and isolates a
-  representative row in the ordinary skeleton.
+  solution. The deductions concerning isolation in every order and completeness of
+  the recursion are given in Section 8.3 of the paper.
 -/
 
 namespace PersistentPhylogeny
@@ -985,7 +985,7 @@ theorem corollary6_red_black_reduction {n : ℕ} (P R : Finset (Finset (Fin n)))
             mem_activeComponents_of_edge (Finset.mem_union_right P hDR) hx⟩
         exact HasRedBlackReduction.empty P R hP0 hR0
 
-/-! ### 4. Lemma 7 (Completeness of Ordinary Lists with Full Retries, Section 6.3) -/
+/-! ### 4. Lemma 7 (Full-gain minimal signature, Section 8.3) -/
 
 /-- Maximal pending black supports in a component `W`. -/
 def maximalSupports {n : ℕ} (P_W : Finset (Finset (Fin n))) : Finset (Finset (Fin n)) :=
@@ -996,7 +996,7 @@ def ordinarySignature {n : ℕ} (P_W : Finset (Finset (Fin n))) (x : Fin n) :
     Finset (Finset (Fin n)) :=
   (maximalSupports P_W).filter (fun S => x ∈ S)
 
-/-- **Lemma 7 (Section 6.3 — Ordinary-Source Full-Gain Existence)**:
+/-- **Lemma 7 (Section 8.3 — Ordinary-Source Full-Gain Existence)**:
 In a feasible cleaned connected component `W` (`W ∉ P_W`, `W ∉ R_W`, `P_W.Nonempty`),
 there exists a local solution `B` and an inclusion-minimal nonempty observed ordinary
 signature `q = ordinarySignature P_W x₀` such that EVERY character `S ∈ q` has gain `W`

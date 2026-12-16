@@ -1,107 +1,93 @@
-# A Polynomial-Time Algorithm for General 1-Dollo Persistent Phylogeny via Laminar Closure
+# 1-Dollo Persistent Phylogeny with Hereditary Loss Constraints
 
-**Qian Peng** (corresponding author, [qianpeng@student.unimelb.edu.au](mailto:qianpeng@student.unimelb.edu.au)) and **Peiwei Wu** · Version 2.0.0 · December 13, 2026  
-[Read the preprint](main.pdf) · [LaTeX source](main.tex) · [Lean 4 formalization](lean/) · [Supplementary Python verifier](verify_1dollo_polytime.py)
+[![Lean 4 Quadruple-Kernel Verified](https://img.shields.io/badge/Lean%204-4%2F4%20Kernels%20%2B%20nanoda__bin%20PASS-brightgreen)](lean/PASS_4K_READY.md)
 
-> **Quadruple-Kernel Lean 4 Formalization Verified:** `Lean 4.35.0 --wfail + leanchecker + leanchecker-paranoid + Rust nanoda_bin · 0 sorry · 7,965 declarations · 5 native rfl Spec-Gates`
+[Qian Peng](https://orcid.org/0009-0009-2486-2485) (corresponding author) and [Peiwei Wu](https://orcid.org/0009-0008-3096-1669)  
+Correspondence to [Qian Peng](mailto:qianpeng@student.unimelb.edu.au) · December 17, 2026 · v3.0.0  
+[Read the manuscript](main.pdf) · [LaTeX source](main.tex) · [Lean 4 formalization](lean/) · [Repository](https://github.com/zxcipo753/persistent-phylogeny-1-dollo-polynomial-time)
 
-## Lean 4 Formalization (100% End-to-End Quadruple-Kernel Verified)
+## Manuscript
 
-All main theorems, polynomial complexity bounds, explicit counterexample families, exponential branching counts, and Boolean majority/Helly obstructions in the preprint are formally machine-checked end to end in **Lean 4 (`leanprover/lean4:v4.35.0`)** across **10 Lean files (6,238 lines)** with **`0 sorry`**, **`0 admit`**, **`0 custom axioms`**, **`0 native_decide`**, **`0 unsafe`**, and **`0` compiler warnings**. Every one of the 28 exported top-level declarations depends solely on the three standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) and passes independent quadruple-kernel replay:
-
-| Checker | Scope | Result |
-| --- | --- | --- |
-| Source audit (`check_lean.py`) | 10 Lean files (6,238 lines) | PASS (0 forbidden constructs) |
-| `lake --wfail build PersistentPhylogeny PersistentPhylogeny.MainTheorem` | Lean `v4.35.0` full library | PASS (0 warnings) |
-| `#print axioms` | 28 exported top-level theorems & gates | PASS (`propext`, `Classical.choice`, `Quot.sound` only) |
-| `leanexport` | 7,262 exported declarations (40,906,029 bytes) | PASS (`sha256=570128f10feaaf1e0df7d5ee6374a6f51d36967cf23c1628ebc40a062b5e4a4e`) |
-| `leanchecker --from-export` | Complete exported proof environment | PASS (0 errors) |
-| `leanchecker-paranoid --from-export` | Complete exported proof environment | PASS (0 errors) |
-| Rust `nanoda_bin` (4 threads) | 7,965 checked declarations | PASS (0 errors, 2.1 s; full suite 37.9 s) |
-
-### Key Verified Declarations and 5 Native `rfl` Specification Gates
-
-| Declaration (`PersistentPhylogeny.MainTheorem.*`) | Role | Source | Axioms |
-| --- | --- | --- | --- |
-| `theorem1_main`, `theorem1_zero_root`, `theorem1_full_polytime` | Theorem 1: exact recognition, $\le 2m$ edges, $\le 32n^3m^3$ bit operations, $O(nm+n^2)$ working space | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
-| `lemma2_main`, `lemma3_main`, `laminar_card_bound_main` | Lemma 2 (paired columns), Lemma 3 (forcing rule), $2n-1$ laminar bound | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
-| `theorem4_main`, `theorem4_close_main` | Theorem 4: extension by laminar closure (declarative and computable `close`) | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
-| `corollary6_main`, `lemma7_main` | Corollary 6 (red-black reduction), Lemma 7 (ordinary-list completeness) | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
-| `two_sweep_necessity_main`, `prop74_4x3_main`, `prop74_6x4_main`, `shortcut_5x5_6x6_main`, `infeasible_path_red123_main`, `infeasible_H0_main`, `activeCalls_exact_main`, `Kk_feasible_all_k_main`, `Jk_red123_infeasible_all_k_main`, `exists_2cnf_majority_main`, `three_arms_not_2cnf_main`, `four_arms_helly_main` | Sections 5–9 explicit families, $C_k = 3\cdot 2^k - 2$, all-$k$ realizability/infeasibility, majority/2-CNF & Helly obstructions | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Quot.sound` (and `Classical.choice` where classical) |
-| `spec_gate_rfl_theorem1`, `spec_gate_rfl_lemma2`, `spec_gate_rfl_lemma3`, `spec_gate_rfl_theorem4`, `spec_gate_rfl_corollary6` | 5 definitional `rfl` Spec-Gates against standalone [SpecGate.lean](lean/PersistentPhylogeny/SpecGate.lean) | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
-| `nonvacuity_recognize_yes_and_no` | Concrete decidable non-vacuity check (zero-root YES, initially-active YES, `H₀` NO) | [MainTheorem.lean](lean/PersistentPhylogeny/MainTheorem.lean) | `propext`, `Classical.choice`, `Quot.sound` |
-
-### One-Command Lean 4 Quadruple-Kernel Reproduction
-
-With Lean `v4.35.0` (`elan`), `leanexport`, `leanchecker`, `leanchecker-paranoid`, and `nanoda_bin` installed:
+The source contains the bibliography, algorithms and tables. A single command in this directory builds the paper.
 
 ```sh
-cd lean && python3 check_lean.py --report nanoda_report.txt
+tectonic main.tex
 ```
 
-See [lean/nanoda_report.txt](lean/nanoda_report.txt) for the full recorded verification transcript.
+The supplied PDF was built with Tectonic 0.17.0. The finite checks and Lean library can be used independently of the typesetting system. To check the distributed files, run `shasum -a 256 -c SHA256SUMS.txt` before rebuilding.
 
-## Overview
+## Python checks
 
-Given a binary matrix, can its rows occur in a rooted tree where each character is gained at most once and lost at most once across the whole tree? The usual root is all zero. A specified subset of characters may also start active and can then only be lost. A row may label the root or an internal vertex, and several rows may share a vertex.
-
-## Results
-
-- **Theorem 1** gives a deterministic algorithm for arbitrary $n\times m$ matrices. For $n,m\geq 1$ it uses $O(n^3m^3)$ worst-case time and $O(nm+n^2)$ space including the compact output. It constructs a tree with at most $2m$ single-event edges on success, without backtracking.
-- **Theorem 4 on laminar closure** characterizes when a realizable family is compatible with additional prescribed clades. If a support $S$ crosses a required clade $D$, the gain must be $D\cup S$ and the loss must be $D\setminus S$. Iterating this rule either produces a crossing or certifies extendibility. The algorithm tests all pending supports before committing to a component-wide gain. A bare prescription constrains the hierarchy and need not carry an event in the output tree.
-- **Sections 6–8** examine Proposition 74, Algorithm 2 and Theorem 75 using the [HTML numbering of arXiv:1611.01017v2](https://arxiv.org/html/1611.01017v2). A four-row instance has two safe next sources. On six rows both choices leave connected, nonempty reducible components without universals. A separate star example has a safe species in the active skeleton even though filtering by ordinary sources leaves the active list empty.
-- **The degenerate-skeleton shortcut** fails in both batch orders on five rows and in all six orders of three maximal characters on six rows. These examples count distinct projected profiles. Lemma 7 proves completeness of the ordinary list with full retries and no shortcut. Layered examples force exponentially many recursive visits on realizable inputs under an allowed trial order. The [published maximal-graph result](https://doi.org/10.1007/s11047-025-10039-4) concerns incomparable supports.
-- **Section 9** gives three projections of completions that fail majority closure, ruling out direct 2-CNF representations of those relations even with existential auxiliary variables.
-
-## Reproduce the finite checks
-
-Use Python 3.9 or later. The verifier uses only the standard library. Run the shorter deterministic suite from the repository root.
+Use Python 3.9 or later and the standard library. Keep the four programs together. The first and last commands below select different suites of the same unrestricted solver.
 
 ```sh
-OMP_NUM_THREADS=1 python3 -W error -I -B verify_1dollo_polytime.py --fast
+python3 -B verify_1dollo_polytime.py --fast
+python3 -B verify_hereditary.py
+python3 -B verify_budgets.py
+python3 -B verify_intervals.py
+python3 -B verify_1dollo_polytime.py
 ```
 
-Run the full suite to reproduce the coverage tables in Section 10.
+The first four commands passed with Python 3.12.16. The last command selects the larger historical suite. A successful program prints PASS. All general results have mathematical proofs. The Python implementations use integer masks, lists and sets for clarity. The RAM accounting in the paper concerns the indicated data structures and does not follow from timings of these programs.
 
-```sh
-OMP_NUM_THREADS=1 python3 -W error -I -B verify_1dollo_polytime.py
-```
+### Recognition and reconstruction
 
-Both modes print `PASS` on success and raise an exception on a failed check. Both check the two six-row examples, replay the exact five-column event order and both branches in Section 7, and verify each of the seven loss tuples in the Section 9 table.
-
-The full suite compares the recognizer with tree enumeration, paired-column completion and two red-black reduction conventions. It replays the constructed trees, checks 33,124 and 57,344 prescribed-clade cases in two overlapping experiments, and compares source-list rules on 5,000 connected non-maximal samples with seed `161101017`. The reported samples used Python 3.9.7. The filtered active search runs through $k=8$ on both layered families and the ordinary search through $k=4$ on the realizable family. On the latter family the program checks a lower bound on total recursive calls. Section 8 proves the bound on visits to the failed base.
-
-## Read a certificate
-
-Column masks store row 1 in the least significant bit. For example, the three masks below encode the supports $\{1,2\}$, $\{1,3\}$ and $\{1,4\}$.
+For row number j use bit j−1. List initially inactive columns by their supports and initially active columns by their zero sets. Indices passed to the membership test are zero based. The function below returns a loss vector or None, together with a count of queries including retries. Supply a fixed membership test for each column with a nonempty downward-closed allowed family. Empty losses are implicitly admissible. The compact tree contains a parent and signed one-based event for each edge plus the vertex of each row. The active columns follow the inactive ones in the event numbering.
 
 ```python
-from verify_1dollo_polytime import greedy, make_tree, valid_loss, valid_tree
+from verify_hereditary import recognize, read_losses
+from verify_1dollo_polytime import make_tree, valid_tree
 
-columns = (0b0011, 0b0101, 0b1001)
-losses = greedy(4, columns)
+n, supports, fixed = 3, (6, 3), ()
+losses, queries = recognize(n, supports, fixed, lambda i, b: i == 1 or b == 0)
 if losses is None:
-    raise ValueError("No realization")
-tree = make_tree(4, columns, losses)
-print(valid_loss(4, columns, losses), valid_tree(4, columns, tree))
+    raise RuntimeError("Expected a solution")
+tree = make_tree(n, supports, losses, fixed)
+if not valid_tree(n, supports, tree, fixed) or read_losses(n, tree, 2) != losses:
+    raise RuntimeError("Invalid reconstruction")
+print(losses, queries)
 ```
 
-Each gain mask is the bitwise union of its support and loss masks. The compact tree uses a root state vector, one parent and signed event per non-root vertex, and one vertex index per row. The Python interface infers the root state from the column order. Vertex 0 is the root. Edge $j$ creates vertex $j$, and a positive or negative one-based character index denotes a gain or loss.
+- **Hereditary families.** The independent test in `verify_hereditary.py` inserts labeled leaves into binary trees, indexes all nested clade differences and intersects topology masks. It checks the extension equivalence and the reference recognizer of Section 6. It also checks returned loss domains, laminarity, signed events and row placements. A reverse traversal compares observed loss descendants with the recorded sets. Expected results are 25,256 feasible and 83,424 infeasible cases on four rows. The 1,500 samples on five through seven rows use seed 41563 and give 346 feasible cases. The test includes the three-row query lower bound and the denial of each copy in turn.
+- **Shared budgets.** For budget one, `verify_budgets.py` tests all 715 multisets of four pair or triple supports on four rows and all 64 simple graphs on the columns. It compares the direct inequality test with the Boolean formula, using completion enumeration for its single and pair tests. For larger budgets it checks the three-arm block with one to four copies, two disjoint blocks, and the auxiliary blocks for budgets two through eight. These are local checks of the reduction in Theorem 8.
+- **Interval prefixes.** The program `verify_intervals.py` compares the weighted halving procedure with explicit unions in 667,655 exhaustive cases and 5,000 samples with seed 31579. It implements the selection subroutine only. Theorem 9 requires an order with at most two runs per initially inactive support or a separate ordinary reconstruction call. The linear implementation of that call is external to this package.
 
-Pass the zero masks of initially active characters as `fixed=` to all four functions, leaving only initially inactive supports in `columns`. The active bits follow the inactive ones and start at one. Each nonempty active zero set supplies a loss edge. All masks must lie between zero and $2^n-1$, inclusive.
+### Unrestricted recognition
 
-## Repository layout
+The function `greedy` in `verify_1dollo_polytime.py` implements Section 5. The program also enumerates changes on common binary tree topologies, tracks global event budgets across both subtrees, enumerates paired completions, and tests two red-black reduction conventions. Its independent replay checks legal parent references, flips, use of each event and row states. The topology index on eight rows includes 135,135 trees. The search experiment counts calls to `visit`, including repeated calls on equal components. Decisions made inside a safety test do not enter that count.
 
-| File | Contents |
-| --- | --- |
-| [main.tex](main.tex) | Manuscript, proofs, counterexamples, coverage tables, formalization summary and bibliography |
-| [main.pdf](main.pdf) | Compiled preprint PDF |
-| [lean/](lean/) | Complete Lean 4 formalization (10 `.lean` files, 6,238 lines), `lakefile.toml`, `lean-toolchain`, `lake-manifest.json`, [check_lean.py](lean/check_lean.py), and [nanoda_report.txt](lean/nanoda_report.txt) |
-| [verify_1dollo_polytime.py](verify_1dollo_polytime.py) | Constructive recognizer, independent decision procedures and finite checks |
-| [README.md](README.md) | Overview and reproduction instructions |
-| [CITATION.cff](CITATION.cff) | Machine-readable citation and preferred manuscript citation |
-| [.zenodo.json](.zenodo.json) | Preprint deposit metadata |
+The following are the recorded full-suite results on Python 3.9.7. Suites overlap. Random counts refer to the indicated seeds. The short suite uses different sizes, including 1,000 nonmaximal samples and layers through four.
 
-## Citation
+| Input family | Feasible | Infeasible |
+|---|---:|---:|
+| All labeled matrices, one to three rows, one to four columns | 5,050 | 0 |
+| All labeled matrices, four rows, one to four columns | 69,832 | 72 |
+| Four rows, arbitrary width after simplification | 864 | 160 |
+| Five rows, at most four distinct nonconstant supports | 31,566 | 365 |
+| Six rows, at most three distinct nonconstant supports | 39,654 | 120 |
+| Connected nonmaximal samples | 4,186 | 814 |
+| Seven rows and eight columns, sampled | 5 | 59 |
+| Eight rows and eight columns, sampled | 1 | 63 |
+| Eight rows and eight columns, generated from hierarchies | 64 | 0 |
+| Four rows, three supports and two prescriptions | 18,144 | 14,980 |
+| All reduced four-row families and up to two nontrivial proper prescriptions | 8,864 | 48,480 |
 
-Qian Peng and Peiwei Wu. [*A Polynomial-Time Algorithm for General 1-Dollo Persistent Phylogeny via Laminar Closure*](https://github.com/zxcipo753/persistent-phylogeny-1-dollo-polynomial-time). Preprint, December 13, 2026. Zenodo concept DOI: [10.5281/zenodo.25116759](https://doi.org/10.5281/zenodo.25116759).
+The nonmaximal sample uses seed 161101017. The larger sampled and generated cases use seed 250718281. Under the conventions of Section 8 the four rules in Appendix B missed respectively 0, 1,405, 642 and 1,082 feasible inputs. No false positives were recorded. The filtered active list yielded 8,177 first-step residual component occurrences on feasible cases, including 1,983 with more than one choice. These numbers depend on the filter and tie rules. They do not test all incidence-minimal safe species.
+
+## Formal verification in Lean 4
+
+The [`lean/`](lean/) directory pins Lean 4.35.0 and Mathlib commit `56a005855ea17e0b0958f73ec801ae140b0a1679` (`102` files, `30,966` lines, `204` registered specifications, `822` exported targets, `0 sorry`, `0 admit`, `0` custom axioms, `0 native_decide`).
+
+```sh
+cd lean
+lake --wfail build PersistentPhylogeny PersistentPhylogeny.Audit
+python3 check_lean.py --static-only --require-complete
+```
+
+All `822/822` exported targets depend solely on `[propext, Classical.choice, Quot.sound]` and pass four kernel checks on the identical proof export (`12,235` top-level declarations, raw NDJSON SHA-256 `9b1727c31d7c2a22d5cdbab74e396fa4babdd79a6d4720b02100f6abc0ab255a`): `lake --wfail build` (`0` warnings), `leanchecker --from-export`, `leanchecker-paranoid --from-export`, and stock Rust `nanoda_bin` (`13,112` declarations, `0` errors). The compressed proof export archive (`persistent_phylogeny_25pp_export.ndjson.gz`, 15 MiB) is attached to the GitHub `v3.0.0` release.
+
+Appendix C and [`lean/COVERAGE.md`](lean/COVERAGE.md) specify the exact formalization scope: Lean verifies the paired-event characterization, hereditary forcing and extension with containment, component reductions, ordinary retries, recognition and compact reconstruction with linear query bounds, deterministic query and cell-probe lower bounds, the small-budget algorithm, the polynomial certificate verifier, and the quadratic reduction from degree-four graph three-colourability. For dense inputs and supplied two-interval orders, Lean bounds block charges and reserved storage for a round-robin schedule; after successful unrestricted reconstruction Lean proves that a suitable two-interval order exists, while extracting it from the returned tree in linear time, word-RAM bit-array details, and arbitrary-depth equivalence with the flat bit-mask evaluator remain analytic.
+
+## Author contributions and use of AI
+
+Qian Peng and Peiwei Wu conceived the research program, shaped the mathematical framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, Lean 4 formalization, verification scripting, and manuscript drafting.

@@ -1,17 +1,20 @@
 {
-  "title": "A Polynomial-Time Algorithm for General 1-Dollo Persistent Phylogeny via Laminar Closure",
+  "title": "1-Dollo Persistent Phylogeny with Hereditary Loss Constraints",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "version": "2.0.0",
-  "publication_date": "2026-12-13",
+  "version": "3.0.0",
+  "publication_date": "2026-12-17",
+  "publisher": "Zenodo",
   "creators": [
     {
       "name": "Peng, Qian",
-      "orcid": "0009-0009-2486-2485"
+      "orcid": "0009-0009-2486-2485",
+      "affiliations": []
     },
     {
       "name": "Wu, Peiwei",
-      "orcid": "0009-0008-3096-1669"
+      "orcid": "0009-0008-3096-1669",
+      "affiliations": []
     }
   ],
   "access_right": "open",
@@ -19,11 +22,10 @@
   "keywords": [
     "persistent phylogeny",
     "1-Dollo phylogeny",
+    "hereditary loss constraints",
     "laminar families",
     "polynomial-time algorithms",
-    "red-black graphs",
-    "Lean 4",
-    "formal verification"
+    "red-black graphs"
   ],
-  "description": "A binary character gained at most once and lost at most once has support equal to the difference of two nested clades. For a realizable family of such supports, additional prescribed clades are compatible exactly when propagation of forced gains and losses terminates without a crossing. Projecting a realization onto representatives of disjoint blocks and expanding those representatives proves sufficiency. The resulting deterministic algorithm recognizes general rooted binary 1-Dollo persistent phylogeny, including characters initially active at the root. On an n by m matrix with n, m ≥ 1 it uses O(n^3 m^3) time and O(nm + n^2) space including the compact output. On feasible inputs it constructs a tree with at most 2m edges without backtracking. Explicit families show that recursive trials of safe skeleton sources can require exponentially many visits on realizable inputs. Three projections of completions onto triples of bits fail majority closure and hence admit no direct 2-CNF representation even with existential auxiliary variables. The deposit includes a complete end-to-end Lean 4 formalization of the main theorems, explicit counterexample families, and Boolean obstructions (10 files, 6,238 lines), checked with standard Lean axioms only across 7,965 declarations."
+  "description": "<p>A character gained at most once and lost at most once is present on the difference of two nested clades. We allow each character its own downward-closed family of possible loss sets, given by membership queries. For an n by m binary matrix we construct a rooted tree with at most 2m edges or certify infeasibility using O(m) queries, O(nm min{n, m}) other time, and O(nm) space. The query bound is optimal even on three rows. An unconstrained zero-root tree for the initially inactive columns reduces the additional time to O(nm).</p><p>The key is an extension theorem: on a feasible instance, a prescribed hierarchy extends exactly when propagating forced events produces neither crossing clades nor a forbidden loss, and no unforced loss need grow. If pairs of columns instead share a bound on the sum of their loss sizes, the problem remains in P for budget at most one, becomes NP-complete for every fixed budget at least two via a quadratic reduction from degree-four graph three-colourability, and requires exponentially many membership queries for arbitrary downward-closed joint rules. Explicit families further show that recursive trials of safe skeleton sources can incur exponential branching on both feasible and infeasible inputs, and an adaptive (n - 4)(m - 3) cell-probe lower bound applies to two-interval row orders.</p>"
 }

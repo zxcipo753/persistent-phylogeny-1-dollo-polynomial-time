@@ -11,12 +11,11 @@ public import PersistentPhylogeny.Counterexamples
 @[expose] public section
 
 /-!
-# Main Theorem Assembly and Independent `rfl` Spec-Gate
+# Exports for unrestricted loss sets
 
-Wires together all verified modules (`Laminar`, `PairedColumns`, `Closure`, `Components`,
-`Algorithm`, `Counterexamples`) to discharge every top-level `PersistentPhylogeny.SpecGate`
-statement and confirm each statement definitionally via `rfl` with strictly standard Lean
-axioms `[propext, Classical.choice, Quot.sound]`.
+These declarations cover recognition, reconstruction, selected combinatorial
+statements and trace fields. The hereditary extension and the word RAM
+analyses are proved in the paper.
 -/
 
 namespace PersistentPhylogeny.MainTheorem
@@ -25,9 +24,9 @@ open PersistentPhylogeny
 open PersistentPhylogeny.SpecGate
 open PersistentPhylogeny.Counterexamples
 
-/-! ### 1. Top-Level Headline Theorems Discharging `SpecGate` -/
+/-! ### 1. Theorems for `SpecGate` -/
 
-/-- **Theorem 1** (General rooted binary 1-Dollo persistent phylogeny recognition & construction). -/
+/-- **Theorem 1, unrestricted recognition** (General rooted binary 1-Dollo persistent phylogeny recognition & construction). -/
 theorem theorem1_main : Theorem1Stmt :=
   ⟨fun n m initActive M => recognize n m initActive M,
    fun _ _ initActive M => theorem1_correctness initActive M⟩
@@ -37,14 +36,10 @@ theorem theorem1_zero_root : Theorem1ZeroRootStmt :=
   ⟨fun n m M => recognize n m (fun _ => false) M,
    fun _ _ M => theorem1_correctness (fun _ => false) M⟩
 
-/-- **Theorem 1 (Full Constructive + Polynomial `O(n^3 m^3)` Time & `O(nm + n^2)` Space)**:
-On every `n × m` binary matrix (`n, m ≥ 1`) with arbitrary initially active set `initActive`,
-the deterministic recognizer `recognize` / `recognizeTraced`:
-1. decides `HasPersistentTree n m initActive M` exactly without backtracking,
-2. constructs a valid `CompactTree` with `≤ 2 * m` edges on every feasible input,
-3. executes at most `2 * m` outer iterations and at most `m ^ 2` closure trials,
-4. keeps at most `2 * n` active red/closure sets (`O(n m + n ^ 2)` working words), and
-5. performs at most `32 * n ^ 3 * m ^ 3` primitive bit-level operations. -/
+/-- Correctness with the edge bound for unrestricted losses, together with
+bounds on iteration and trial counts and three trace fields. The fields include
+a failed-closure size proxy and an assigned bitOps budget. No statement here
+concerns the peak storage or primitive steps of Lean execution. -/
 theorem theorem1_full_polytime {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m)
     (initActive : Fin m → Bool) (M : Fin n → Fin m → Bool) :
     ((recognize n m initActive M).isSome ↔ HasPersistentTree n m initActive M) ∧
@@ -86,7 +81,7 @@ theorem theorem4_close_main (n : ℕ) (F Q : Finset (Finset (Fin n))) :
 theorem corollary6_main : Corollary6Stmt :=
   fun _ P R => corollary6_red_black_reduction P R
 
-/-- **Lemma 7** (Ordinary-list completeness — full-gain minimal ordinary signature). -/
+/-- **Lemma 7** (Full-gain minimal ordinary signature). -/
 theorem lemma7_main {n : ℕ} {P R : Finset (Finset (Fin n))} {W : Finset (Fin n)}
     (hW : W ∈ activeComponents (P ∪ R))
     (hnoBlack : W ∉ restrictEdges P W)
@@ -104,7 +99,7 @@ theorem lemma7_main {n : ℕ} {P R : Finset (Finset (Fin n))} {W : Finset (Fin n
         (∀ S ∈ q, S ∪ B S = W) :=
   lemma7_ordinary_source hW hnoBlack hnoRed hphi
 
-/-! ### 2. Sections 4–8 Explicit Families and Obstructions Re-Exported -/
+/-! ### 2. Selected families and obstructions -/
 
 theorem two_sweep_necessity_main :
     let F := Finset.univ.image fiveRowSupports

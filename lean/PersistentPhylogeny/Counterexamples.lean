@@ -6,26 +6,13 @@ public import Mathlib.Tactic.FinCases
 @[expose] public section
 
 /-!
-# Explicit Constructions, Infinite Families, and Obstructions (Sections 4–8)
+# Selected witnesses and obstructions
 
-Formalizes the concrete examples, infinite families, and Boolean-projection obstructions
-from Sections 4–8 of the paper using kernel-checked proofs only:
-1. **Section 4 (`five_row_two_sweep_necessity`)**: Feasible 5-row instance `{12, 13, 124, 145}`
-   where imposing loss `35` passes the first propagation sweep (leaving 5 laminar sets) yet
-   fails laminar closure on the second sweep.
-2. **Section 5 (`prop74_4x3_counterexample`, `prop74_6x4_two_continuations`)**:
-   Dimension-minimal `4 × 3` and `6 × 4` counterexamples to unique next safe source.
-3. **Section 6 (`shortcut_5x5_counterexample`, `shortcut_6x6_counterexample`,
-   `infeasible_path_with_red123`)**: Feasible degenerate-skeleton inputs whose batch shortcut
-   produces the infeasible residual `({12, 14, 34}, {123})`.
-4. **Section 7 (`infeasible_H0`, `activeCalls_closed_form`, `Kk_feasible_all_k`,
-   `Jk_with_red123_infeasible_all_k`)**: Infeasibility of `H₀`, exact recurrence
-   `C_k = 3 * 2^k - 2`, and uniform realizability of the infinite family `K_k` (dimension
-   `(5 + 4k) × (5 + 3k)`) for ALL `k : ℕ`, together with infeasibility of `(J_k, {123})`.
-5. **Section 8 (`exists_2cnf_closed_under_majority`, `three_arms_not_exists_2cnf`,
-   `four_arms_helly_failure`)**: Existential 2-CNF majority closure, exact 3-arm loss-bit
-   projection `{110, 011, 101}` refuting direct existential 2-CNF representability, and
-   4-arm failure of the 3-wise Helly property.
+The examples prove specified feasibility or infeasibility claims. The skeleton
+classifications and transitions are analytic. The recurrence for activeCalls is
+defined here, and its relationship to the search is proved on paper. The three-arm
+result uses three positive witnesses and one exclusion, sufficient for the majority
+obstruction. The exact projection is derived in Appendix A.
 -/
 
 namespace PersistentPhylogeny.Counterexamples
@@ -90,7 +77,7 @@ lemma hasZeroRoot_of_explicit_losses {n m : ℕ}
       rw [hB]
       exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩)
 
-/-! ### 1. Section 4: Five-Row Second-Sweep Necessity (`12, 13, 124, 145`) -/
+/-! ### 1. Section 5: Five-Row Second-Sweep Necessity (`12, 13, 124, 145`) -/
 
 def fiveRowSupports : Fin 4 → Finset (Fin 5)
   | 0 => {0, 1}
@@ -104,7 +91,7 @@ def fiveRowLosses : Fin 4 → Finset (Fin 5)
   | 2 => {4}
   | 3 => {1}
 
-/-- Section 4: The five-row matrix `12, 13, 124, 145` is feasible (witnessed by losses
+/-- Section 5: The five-row matrix `12, 13, 124, 145` is feasible (witnessed by losses
 `45, 245, 5, 2`), and trying full gain `124` (loss `35`) passes the first sweep of
 `forcedSets` (yielding 5 compatible clades) yet fails `close` on the second sweep. -/
 theorem five_row_two_sweep_necessity :
@@ -120,7 +107,7 @@ theorem five_row_two_sweep_necessity :
   · decide
   · decide
 
-/-! ### 2. Section 5: Counterexamples to Proposition 74 (Dual Safe Sources) -/
+/-! ### 2. Section 7: Counterexamples to Proposition 74 (Dual Safe Sources) -/
 
 def tiny4x3Supports : Fin 3 → Finset (Fin 4)
   | 0 => {0, 1, 2}
@@ -137,7 +124,7 @@ def tiny4x3LossesY : Fin 3 → Finset (Fin 4)
   | 1 => ∅
   | 2 => {1}
 
-/-- Section 5.2: The dimension-minimal `4 × 3` matrix (`123, 24, 34`) is feasible and,
+/-- Section 7.2: The dimension-minimal `4 × 3` matrix (`123, 24, 34`) is feasible and,
 after realizing `A = 123` (producing red `{4}`), BOTH remaining supports `X = 24` and
 `Y = 34` extend to valid completions (with losses `{3}` and `{2}` respectively). -/
 theorem prop74_4x3_counterexample :
@@ -169,7 +156,7 @@ def sixRowLosses2 : Fin 4 → Finset (Fin 6)
   | 2 => {0}
   | 3 => {0, 1}
 
-/-- Section 5.3: The 6-row nondegenerate example `(12456, 123, 234, 345)` admits both
+/-- Section 7.3: The 6-row nondegenerate example `(12456, 123, 234, 345)` admits both
 competing continuations `(3, 45, 5, ∅)` and `(3, ∅, 1, 12)`. -/
 theorem prop74_6x4_two_continuations :
     HasZeroRootPersistentTree 6 4 (matrixOfSupports sixRowSupports) ∧
@@ -182,7 +169,7 @@ theorem prop74_6x4_two_continuations :
   refine ⟨hasZeroRoot_of_explicit_losses sixRowSupports sixRowLosses1 (by decide) (by decide),
     by decide, by decide, by decide, by decide⟩
 
-/-! ### 3. Section 6: Degenerate Shortcut Failure Counterexamples -/
+/-! ### 3. Section 8: Degenerate Shortcut Failure Counterexamples -/
 
 def shortcut5x5Supports : Fin 5 → Finset (Fin 5)
   | 0 => {0, 1}
@@ -225,7 +212,7 @@ theorem infeasible_path_with_red123 :
   rw [hnone] at hcl
   simp at hcl
 
-/-- Section 6.2: Both the `5 × 5` two-maximal-character and `6 × 6` three-maximal-character
+/-- Section 8.2: Both the `5 × 5` two-maximal-character and `6 × 6` three-maximal-character
 degenerate-skeleton instances are feasible. -/
 theorem shortcut_5x5_and_6x6_feasible :
     HasZeroRootPersistentTree 5 5 (matrixOfSupports shortcut5x5Supports) ∧
@@ -233,7 +220,7 @@ theorem shortcut_5x5_and_6x6_feasible :
   ⟨hasZeroRoot_of_explicit_losses shortcut5x5Supports shortcut5x5Losses (by decide) (by decide),
    hasZeroRoot_of_explicit_losses shortcut6x6Supports shortcut6x6Losses (by decide) (by decide)⟩
 
-/-! ### 4. Section 7: Infeasible `H₀`, Exact Call Count `3·2^k - 2`, and Infinite Family `K_k` -/
+/-! ### 4. Section 9: Infeasible `H₀`, Exact Call Count `3·2^k - 2`, and Infinite Family `K_k` -/
 
 def H0Supports : Fin 4 → Finset (Fin 4)
   | 0 => {0, 1}
@@ -241,7 +228,7 @@ def H0Supports : Fin 4 → Finset (Fin 4)
   | 2 => {1, 3}
   | 3 => {2, 3}
 
-/-- Section 7.2: The 4-cycle `H₀ = {12, 13, 24, 34}` has no 1-Dollo persistent phylogeny. -/
+/-- Section 9.2: The 4-cycle `H₀ = {12, 13, 24, 34}` has no 1-Dollo persistent phylogeny. -/
 theorem infeasible_H0 : ¬ HasZeroRootPersistentTree 4 4 (matrixOfSupports H0Supports) := by
   intro hT
   have hrec := (theorem1_correctness (fun _ : Fin 4 => false)
@@ -251,7 +238,7 @@ theorem infeasible_H0 : ¬ HasZeroRootPersistentTree 4 4 (matrixOfSupports H0Sup
   rw [hnone] at hrec
   simp at hrec
 
-/-- Exact active-list recursive call recurrence `C_0 = 1`, `C_k = 2 C_{k-1} + 2` (Section 7.2). -/
+/-- Recurrence defined for the analytic search count `C_0 = 1`, `C_k = 2 C_{k-1} + 2` (Section 9.2). -/
 def activeCalls : ℕ → ℕ
   | 0 => 1
   | k + 1 => 2 * activeCalls k + 2
@@ -276,7 +263,7 @@ def tailSet (N j : ℕ) : Finset (Fin N) :=
 def prefSet (N t : ℕ) : Finset (Fin N) :=
   Finset.univ.filter (fun r : Fin N => r.val < t)
 
-/-- Exact support of column `c : Fin (5 + 3 * k)` of the Section 7.3 instance `K_k`
+/-- Exact support of column `c : Fin (5 + 3 * k)` of the Section 9.3 instance `K_k`
 on `N = 5 + 4 * k` rows (0-based indexing: row `0` = row 1, ..., row `N-1` = row N):
 - columns `0, 1, 2`: base `{0, 1}`, `{0, 3}`, `{2, 3}` (i.e. `12, 14, 34`),
 - for each layer `j ∈ {0, ..., k - 1}` (appended to `t = 4 + 4j` rows), 3 columns `3 + 3j + r`:
@@ -300,7 +287,7 @@ def KkSupports (k : ℕ) (c : Fin (5 + 3 * k)) : Finset (Fin (5 + 4 * k)) :=
   else if c.val = 3 + 3 * k then tailSet N 3
   else prefSet N (N - 1)
 
-/-- Uniform laminar loss assignment for `K_k` (exact table in Section 7.3, lines 1036–1053). -/
+/-- Uniform laminar loss assignment for `K_k` (exact table in Section 9.3). -/
 def KkLosses (k : ℕ) (c : Fin (5 + 3 * k)) : Finset (Fin (5 + 4 * k)) :=
   let N := 5 + 4 * k
   if c.val = 0 then tailSet N 2
@@ -316,7 +303,7 @@ def KkLosses (k : ℕ) (c : Fin (5 + 3 * k)) : Finset (Fin (5 + 4 * k)) :=
   else if c.val = 3 + 3 * k then Finset.univ.filter (fun r : Fin N => r.val = 2)
   else tailSet N (N - 1)
 
-/-- Every set in the uniform certificate of `K_k` belongs to one of four simple classes:
+/-- Every set in the uniform certificate of `K_k` belongs to one of six simple classes:
 (a) `tailSet N p` with `4 ≤ p`, (b) `{2}` (singleton `3`), (c) `{2} ∪ tailSet N 4`,
 (d) `tailSet N 2`, (e) `{0} ∪ tailSet N 2`, or (f) `Finset.univ`.
 These form a laminar family for EVERY `k : ℕ`! -/
@@ -399,7 +386,7 @@ private lemma kkCertSet_not_crosses (k : ℕ) {X Y : Finset (Fin (5 + 4 * k))}
   · exact not_crosses_univ_left _
   · exact not_crosses_univ_left _
 
-/-- **Section 7.3 (Uniform Realizability of `K_k` for ALL `k : ℕ`)**:
+/-- **Section 9.3 (Uniform Realizability of `K_k` for ALL `k : ℕ`)**:
 For every `k : ℕ`, the `(5 + 4k) × (5 + 3k)` matrix `K_k` admits a zero-root 1-Dollo
 persistent phylogeny. -/
 theorem Kk_feasible_all_k (k : ℕ) :
@@ -463,9 +450,8 @@ theorem Kk_feasible_all_k (k : ℕ) :
       · rcases Finset.mem_image.mp h2 with ⟨c, _, rfl⟩; exact hloss_cert c
     exact kkCertSet_not_crosses k hXc hYc
 
-/-- **Section 7.3 (Infeasibility of `J_k` with red `123` for ALL `k : ℕ`)**:
-Imposing `D = {0, 1, 2}` (`123`) on any family containing the base supports `{0, 1}, {0, 3}, {2, 3}`
-of `K_k` (or `J_k`) is infeasible for every `k : ℕ`! -/
+/-- The red obstruction for J_k on the row set of K_k, with the last row unused.
+The restriction to J_k itself is equivalent by appending or deleting that row. -/
 theorem Jk_with_red123_infeasible_all_k (k : ℕ) :
     let F := (Finset.univ.filter (fun c : Fin (5 + 3 * k) => c.val < 3 + 3 * k)).image (KkSupports k)
     let D : Finset (Fin (5 + 4 * k)) := Finset.univ.filter (fun r => r.val < 3)
@@ -504,7 +490,7 @@ theorem Jk_with_red123_infeasible_all_k (k : ℕ) :
   refine ⟨⟨r1, ?_⟩, ⟨r2, ?_⟩, ⟨r0, ?_⟩⟩ <;>
     simp [D, KkSupports, c1, c2, r0, r1, r2]
 
-/-! ### 5. Section 8: Existential 2-CNF Majority Obstruction and Four-Arm Helly Failure -/
+/-! ### 5. Appendix A: Existential 2-CNF Majority Obstruction and Four-Arm Helly Failure -/
 
 /-- Boolean majority of three bits. -/
 def maj3Bit (a b c : Bool) : Bool :=
@@ -552,7 +538,7 @@ lemma clause2_eval_maj3 {v : ℕ} (cl : Clause2 v) (x y z : Fin v → Bool)
   cases h2x : cl.l₂.eval x <;> cases h2y : cl.l₂.eval y <;> cases h2z : cl.l₂.eval z <;>
   simp_all [maj3Bit]
 
-/-- **Section 8 (Majority Obstruction Theorem)**: Every relation defined by a 2-CNF formula
+/-- **Appendix A (Majority Obstruction Theorem)**: Every relation defined by a 2-CNF formula
 with arbitrarily many existential auxiliary variables is closed under coordinatewise majority. -/
 theorem exists_2cnf_closed_under_majority {p q : ℕ} (φ : List (Clause2 (p + q)))
     {x₁ x₂ x₃ : Fin p → Bool}
@@ -573,7 +559,7 @@ theorem exists_2cnf_closed_under_majority {p q : ℕ} (φ : List (Clause2 (p + q
   rw [happ]
   exact clause2_eval_maj3 cl _ _ _ (hy₁ cl hcl) (hy₂ cl hcl) (hy₃ cl hcl)
 
-/-- Three-arm supports `12, 13, 14` on 4 rows (Section 8). -/
+/-- Three-arm supports `12, 13, 14` on 4 rows (Appendix A). -/
 def threeArmsSupports : Fin 3 → Finset (Fin 4)
   | 0 => {0, 1}
   | 1 => {0, 2}
@@ -588,8 +574,8 @@ def ThreeArmsLossProj (v : Fin 3 → Bool) : Prop :=
     v 1 = decide ((3 : Fin 4) ∈ B {0, 2}) ∧
     v 2 = decide ((1 : Fin 4) ∈ B {0, 3})
 
-/-- **Section 8 (Three-Arm Exact Projection & Non-2-CNF Theorem)**:
-The exact three-arm loss-bit projection contains `110`, `011`, and `101`, does NOT contain
+/-- **Appendix A (Three-arm majority obstruction)**:
+The three-arm loss-bit projection contains `110`, `011`, and `101`, does NOT contain
 their coordinatewise majority `111`, and therefore has NO existential 2-CNF representation
 with ANY number of auxiliary variables `q`. -/
 theorem three_arms_not_exists_2cnf :
@@ -691,7 +677,7 @@ theorem three_arms_not_exists_2cnf :
   rw [hmaj_eq] at hm
   exact hno111 ((hiff _).mp hm)
 
-/-- Section 8 (Local Consistency / Failure of 3-Wise Helly Property):
+/-- Appendix A (Local Consistency / Failure of 3-Wise Helly Property):
 On 5 rows, the four arms `{0,1}, {0,2}, {0,3}, {0,4}` are infeasible together,
 whereas every 3-element subfamily is feasible. -/
 def fourArmsSupports : Fin 4 → Finset (Fin 5)

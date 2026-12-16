@@ -7,11 +7,11 @@ public import PersistentPhylogeny.Laminar
 /-!
 # Forcing Rule, Laminar Closure Procedure, and Extension Theorem (Lemma 3 & Theorem 4)
 
-Proves all results of Section 3 of the paper:
+Unrestricted part of Section 3. Neither loss constraints nor containment of new events in old events are part of these statements.
 - **Lemma 3 (`lemma3_forcing_rule`, `lemma3_completion`)**: Whenever a required clade `D`
   crosses a support `S`, every laminar completion has gain `D ∪ S` and loss `D \ S`.
 - **Computable Laminar Closure (`close`, `close_iff_hasLaminarClosure`)**: Exact deterministic
-  closure procedure terminating in at most `2 * n` sweeps (via `card_laminar_fin_le`),
+  closure procedure using fuel 2n + 1 (via `card_laminar_fin_le`),
   succeeding if and only if `HasLaminarClosure F Q` holds.
 - **Theorem 4 (`theorem4_extension`, `theorem4_extension_close`)**:
   `Phi F Q ↔ Phi F ∅ ∧ HasLaminarClosure F Q ↔ Phi F ∅ ∧ (close F Q).isSome`.

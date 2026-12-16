@@ -8,10 +8,10 @@ public import Mathlib.Tactic.Ring
 @[expose] public section
 
 /-!
-# Deterministic Polynomial-Time Recognition and Construction Algorithm (Theorem 1)
+# Unrestricted component algorithm (Section 5)
 
-Implements the exact deterministic algorithm of Section 4 ("Recognition by laminar closure")
-without backtracking and proves **Theorem 1 (`thm:main`)** in full:
+The recognizer uses full sweeps in place of a clade queue.
+Its specification covers unrestricted losses and arbitrary root bits.
 - **Executable Recognizer (`recognize`)**: Given arbitrary `n, m : ℕ`, `initActive : Fin m → Bool`,
   and `M : Fin n → Fin m → Bool`, returns `Option (CompactTree n m initActive)`.
 - **Soundness (`recognize_sound`)**: Whenever `recognize n m initActive M = some T`,
@@ -22,19 +22,16 @@ without backtracking and proves **Theorem 1 (`thm:main`)** in full:
 - **Exact Characterization (`theorem1_correctness`)**:
   `(recognize n m initActive M).isSome ↔ HasPersistentTree n m initActive M` and every returned
   tree is valid with `≤ 2 * m` edges.
-- **Polynomial Time & Space Bounds (`theorem1_polynomial_bounds`)**:
-  Instrumenting the exact same deterministic execution trace (`recognizeTraced`) proves that
-  for all `n ≥ 1, m ≥ 1`, the algorithm performs at most `2 * m` outer iterations, at most
-  `m * (m + 1) / 2 ≤ m ^ 2` closure trials, maintains at most `2 * n - 1` active red/closure
-  clades (`O(n m + n ^ 2)` working words), and finishes within at most `24 * n ^ 3 * m ^ 3`
-  primitive bit-level operations (`O(n ^ 3 * m ^ 3)` worst-case time).
+- **Trace bounds**: Outer iterations and proposed trials are counted.
+  Failed trials use a size proxy. The bitOps formula assigns a cost per
+  trial independently of how many sweeps the executable closure uses.
 -/
 
 namespace PersistentPhylogeny
 
-/-! ### 1. Core Deterministic Recognition Loop (Section 4) -/
+/-! ### 1. Core Deterministic Recognition Loop (Section 5) -/
 
-/-- Exact execution statistics recorded by the deterministic recognizer. -/
+/-- Trace fields and cost estimates recorded by the deterministic recognizer. -/
 structure ExecStats where
   outerIters : ℕ := 0
   trialCount : ℕ := 0
@@ -55,7 +52,7 @@ def initRedSet {n m : ℕ} (initActive : Fin m → Bool)
   (activeZeroSets initActive M).filter (fun D => D.Nonempty)
 
 /-- Scan `localList` in deterministic list order for the first support `S` whose proposed
-loss `W \ S` passes `close F (insert (W \ S) Q)`. Returns `(Option S, trialsRun, peakClosure)`. -/
+loss `W \ S` passes `close F (insert (W \ S) Q)`. Returns `(Option S, trialsRun, closureStatistic)`. -/
 def findPassingSupport {n : ℕ} (F Q : Finset (Finset (Fin n))) (W : Finset (Fin n)) :
     List (Finset (Fin n)) → Option (Finset (Fin n)) × ℕ × ℕ
   | [] => (none, 0, 0)
@@ -67,8 +64,8 @@ def findPassingSupport {n : ℕ} (F Q : Finset (Finset (Fin n))) (W : Finset (Fi
       let (res, cnt, peak) := findPassingSupport F Q W rest
       (res, cnt + 1, max (min (2 * n) (Q.card + 1)) peak)
 
-/-- Deterministic main loop (lines 4–14 of Section 4), returning both the recorded loss map
-(on success) and the exact execution statistics. -/
+/-- Deterministic main loop (lines 4–14 of Section 5), returning both the recorded loss map
+(on success) and the associated trace fields. -/
 def recognizeLoop {n : ℕ} :
     ℕ → List (Finset (Fin n)) → Finset (Finset (Fin n)) →
     (Finset (Fin n) → Finset (Fin n)) →
@@ -83,7 +80,7 @@ def recognizeLoop {n : ℕ} :
       let F := restrictEdges P W
       let Q := restrictEdges R W
       let localList := P_list.filter (fun S => decide (S ⊆ W))
-      -- Component growth scan cost: ≤ n scans over (|P| + |R|) edges, n ops each
+      -- Component growth scan budget: n+1 scans over (|P| + |R|) edges in the assigned model
       let compOps := (n + 1) * (P_list.length + R.card) * n
       if W ∈ R then
         let (res, st) := recognizeLoop fuel P_list (R.erase W) recLoss
@@ -168,7 +165,7 @@ lemma recognizeLoop_cons_trial {n : ℕ} (k : ℕ) (S₀ : Finset (Fin n)) (rest
   simp only [hWR, ↓reduceIte]
 
 /-- Instrumented deterministic recognizer returning both the optional witnessing `CompactTree`
-and exact execution statistics. -/
+and associated trace fields. -/
 def recognizeTraced (n m : ℕ) (initActive : Fin m → Bool)
     (M : Fin n → Fin m → Bool) : Option (CompactTree n m initActive) × ExecStats :=
   let P_list := initPendingList initActive M
@@ -188,7 +185,7 @@ def recognizeTraced (n m : ℕ) (initActive : Fin m → Bool)
   else
     (none, { maxRedCard := 0, bitOps := initOps })
 
-/-- **Deterministic Polynomial-Time Recognizer (Theorem 1)**:
+/-- **Unrestricted recognizer (Section 5)**:
 Returns `some T` with a valid `CompactTree` of at most `2 * m` edges if `(M, initActive)`
 admits a rooted 1-Dollo persistent phylogeny, and `none` otherwise. -/
 def recognize (n m : ℕ) (initActive : Fin m → Bool)
@@ -761,7 +758,7 @@ lemma recognizeLoop_complete {n : ℕ} :
           have hphi'' : Phi P_list'.toFinset R' := hP'toFin ▸ hphi'
           exact ih P_list' R' recLoss' hnd' hP'ne hR'ne hR'lam hfuel' hphi''
 
-/-! ### 5. Exact Execution Cost & Space Bounds on `recognizeLoop` -/
+/-! ### 5. Bounds on trace fields on `recognizeLoop` -/
 
 lemma recognizeLoop_stats_bounds {n : ℕ} :
     ∀ (fuel : ℕ) (P_list : List (Finset (Fin n))) (R : Finset (Finset (Fin n)))
@@ -934,9 +931,9 @@ lemma recognizeLoop_stats_bounds {n : ℕ} :
                   Nat.max_le.mpr ⟨hpeak_le, hi4⟩, ?_⟩
           omega
 
-/-! ### 6. Main Theorem 1: Soundness, Completeness, Edge Bound, and Polynomial Resource Bounds -/
+/-! ### 6. Unrestricted algorithm: Soundness, Completeness, Edge Bound, and Trace Bounds -/
 
-/-- **Theorem 1 (Soundness & Edge Bound)**: Whenever `recognize n m initActive M = some T`,
+/-- **Unrestricted case (Soundness & Edge Bound)**: Whenever `recognize n m initActive M = some T`,
 `T` is a valid `CompactTree` realizing `M` with at most `2 * m` edges. -/
 theorem recognize_sound {n m : ℕ} (initActive : Fin m → Bool)
     (M : Fin n → Fin m → Bool) {T : CompactTree n m initActive}
@@ -998,7 +995,7 @@ theorem recognize_sound {n m : ℕ} (initActive : Fin m → Bool)
       exact ⟨buildCompactTree_valid hcomp_full, buildCompactTree_numEdges_le initActive M B⟩
   · simp [hRlam] at hres
 
-/-- **Theorem 1 (Completeness)**: Whenever `(M, initActive)` admits a rooted 1-Dollo persistent
+/-- **Unrestricted case (Completeness)**: Whenever `(M, initActive)` admits a rooted 1-Dollo persistent
 phylogeny (on any finite vertex set), `recognize n m initActive M` succeeds. -/
 theorem recognize_complete {n m : ℕ} (initActive : Fin m → Bool)
     (M : Fin n → Fin m → Bool) (hT : HasPersistentTree n m initActive M) :
@@ -1026,7 +1023,7 @@ theorem recognize_complete {n m : ℕ} (initActive : Fin m → Bool)
   dsimp only
   simp [P_list, R, hRlam, hB]
 
-/-- **Theorem 1 (Exact Decision + Constructive Correctness)**:
+/-- **Unrestricted case (Exact Decision + Constructive Correctness)**:
 For arbitrary `n, m : ℕ`, `initActive : Fin m → Bool`, and `M : Fin n → Fin m → Bool`,
 `recognize` decides existence of a rooted 1-Dollo persistent phylogeny exactly and constructs
 a valid `CompactTree` with at most `2 * m` edges on every feasible input. -/
@@ -1039,13 +1036,9 @@ theorem theorem1_correctness {n m : ℕ} (initActive : Fin m → Bool)
   obtain ⟨T, hT⟩ := Option.isSome_iff_exists.mp hsome
   exact T.toGeneral_hasPersistentTree (recognize_sound initActive M hT).1
 
-/-- **Theorem 1 (Polynomial Time `O(n^3 m^3)` and Space `O(nm + n^2)` Worst-Case Bounds)**:
-For all `n ≥ 1, m ≥ 1`, `initActive`, and `M`, the deterministic recognizer executes:
-- at most `2 * m` outer while-loop iterations,
-- at most `m * (m + 1) / 2 ≤ m ^ 2` laminar-closure trials,
-- peak active red-set and closure-family sizes at most `2 * n` during the loop
-  (yielding `O(n m + n ^ 2)` working words),
-- at most `32 * n ^ 3 * m ^ 3` primitive bit-level operations (`O(n ^ 3 * m ^ 3)` worst-case time). -/
+/-- For positive dimensions, bounds on iteration and trial counts,
+red and closure statistics, and the assigned cost field of the unrestricted
+recognizer. The RAM analyses of both algorithms are separate mathematical proofs. -/
 theorem theorem1_polynomial_bounds {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m)
     (initActive : Fin m → Bool) (M : Fin n → Fin m → Bool) :
     let st := (recognizeTraced n m initActive M).2

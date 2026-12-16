@@ -1,10 +1,10 @@
 \documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+\usepackage[hmargin=1in,vmargin=0.9in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,enumitem,microtype,xcolor}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{
-  pdftitle={A Polynomial-Time Algorithm for General 1-Dollo Persistent Phylogeny via Laminar Closure},
+  pdftitle={1-Dollo Persistent Phylogeny with Hereditary Loss Constraints},
   pdfauthor={Qian Peng and Peiwei Wu}
 }
 \raggedbottom
@@ -13,6 +13,8 @@
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
+\clubpenalty=8000
+\widowpenalty=8000
 \newcommand{\cF}{\mathcal{F}}
 \newcommand{\cQ}{\mathcal{Q}}
 \newcommand{\cH}{\mathcal{H}}
@@ -21,144 +23,167 @@
 \newcommand{\NO}{\textsc{no}}
 \DeclareMathOperator{\Close}{Close}
 
-\title{A Polynomial-Time Algorithm for General\\
-1-Dollo Persistent Phylogeny via Laminar Closure}
+\title{1-Dollo Persistent Phylogeny with\\Hereditary Loss Constraints}
 \author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
-\date{December 13, 2026}
+\date{17 December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-A binary character gained at most once and lost at most once has support
-equal to the difference of two nested clades. We prove an extension theorem
-for families of such differences. Given a realizable family, one can impose additional
-clades exactly when a single propagation rule closes without a crossing.
-The proof projects a realization onto representatives of disjoint blocks
-and expands the representatives back into blocks. This yields a deterministic
-algorithm for general rooted 1-Dollo persistent phylogeny, including
-characters already active at the root. On an $n\times m$ matrix with
-$n,m\geq 1$ it takes $O(n^3m^3)$ time and $O(nm+n^2)$ space, including
-the output. It makes irrevocable choices and returns a tree with at
-most $2m$ edges on success.
-We examine an earlier proposed extension of skeleton recognition to
-general graphs. A four-row example disproves uniqueness of the next safe
-source, and a family of realizable matrices forces exponential exploration
-under a permitted order of recursive trials; the main theorems have also
-been formally verified in Lean~4.
+A character gained at most once and lost at most once is present on
+the difference of two nested clades. We allow each character its own
+downward-closed family of possible loss sets, given by membership
+queries. For an $n\times m$ binary matrix we construct a rooted tree
+with at most $2m$ edges or certify infeasibility using $O(m)$ queries,
+$O(nm\min\{n,m\})$ other time and $O(nm)$ space. The query bound is
+optimal even on three rows. An unconstrained zero-root tree for the
+initially inactive columns reduces the additional time to $O(nm)$.
+The key is an extension theorem. On a feasible instance a prescribed
+hierarchy extends exactly when propagating forced events produces
+neither crossing clades nor a forbidden loss. No unforced loss need grow.
+If pairs of columns instead share a bound on the sum of their loss
+sizes, recognition is polynomial at bound one and NP-complete at
+every fixed bound of two or more. We also exhibit nonunique choices
+and exponential branching under explicit rules for an earlier search.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
 
 Suppose a character is present in two samples and absent in a third.
 The third sample might precede the gain, lie on a different branch, or
-descend from a loss. A choice between these explanations changes which
-groups of samples must descend from a common event. How can one commit
-to the next gain without first finding a tree that explains every column?
+descend from a loss. Even if every absence can individually be explained
+by a loss, we may want to limit which absences share that explanation.
+For example, we might allow a single lost sample from a group, without
+knowing which one. The choice affects where other characters can
+change on the same tree.
 
-Let $U$ index the $n$ rows of a binary matrix with $m$ columns. Write
-$S_i\subseteq U$ for the support of character $i$, the rows in which its
-bit is one. A \emph{rooted 1-Dollo persistent phylogeny} has the zero
-vector at the root. Each edge changes one bit. Over the entire tree each
-character has at most one gain ($0$ to $1$) and at most one loss ($1$ to
-$0$), with the loss below the gain. Every row must label a vertex with its
-state vector. Labels may occur at internal vertices or at the root, and
-several rows may label the same vertex. All other state vectors are optional
-and allowed. In the more general problem a specified subset of the $m$
-characters starts active at the root. Each such character has already been
-gained and can only be lost, at most once.
+Let $U$ index the $n$ rows of a complete binary matrix with $m$ columns.
+The \emph{support} $S_i\subseteq U$ consists of the rows with a one in
+column $i$. A rooted \emph{1-Dollo persistent phylogeny} starts at a
+specified binary vector, by default all zero. Each edge changes one bit.
+Over the whole tree an initially inactive character has at most one
+gain and at most one subsequent loss below it. An initially active
+character can only be lost, at most once. Each row labels a vertex with
+its state vector, possibly the root or an internal vertex. Several rows
+may label the same vertex. Other vertices may have arbitrary states
+consistent with the events. Requiring distinct taxon leaves on unchanged
+edges gives the same decision problem by attachment and contraction.
+
+The \emph{loss set} $B_i$ consists of the observed rows below the loss
+edge, or is empty if there is no loss. For each initially inactive
+character we allow a nonempty family
+$\mathcal L_i\subseteq 2^{U\setminus S_i}$ satisfying
+\[
+       B'\subseteq B\in\mathcal L_i\quad\Longrightarrow\quad B'\in\mathcal L_i.
+\]
+Each family is given by a membership oracle. One query
+specifies one column and one subset of its zero rows. The unrestricted problem allows
+all subsets. For an initially active character the loss set is fixed at
+$U\setminus S_i$.
 
 \begin{theorem}\label{thm:main}
-General rooted binary 1-Dollo persistent phylogeny belongs to
-$\mathbf P$, including with a specified set of initially active characters.
-For $n,m\geq 1$ a deterministic algorithm decides feasibility in
-$O(n^3m^3)$ worst-case time and $O(nm+n^2)$ space, including the output,
-without backtracking. On every feasible input it constructs a witnessing
-tree with at most $2m$ edges.
+For $n,m\ge1$, rooted binary 1-Dollo phylogeny with hereditary loss
+constraints admits deterministic recognition and reconstruction with
+\[
+ O(m)\ \text{queries},\qquad O(nmh)\ \text{additional time},\qquad
+ O(nm)\ \text{words},\qquad h=\min\{n,m\}.
+\]
+The algorithm commits without backtracking and returns a tree with at
+most $2m$ edges on success. Even decision with an all-zero root and three
+rows requires $\Omega(m)$ queries in the deterministic worst case.
+In particular, unrestricted rooted 1-Dollo recognition belongs to $\mathbf P$.
 \end{theorem}
 
-We represent the tree by the root state vector, a parent index and a
-signed event for each non-root vertex, and one vertex index per row.
-The events on a path from the root determine the state at its endpoint.
+We use a word RAM with $\Theta(\log(n+m+2))$ bits per word, sufficient
+for array indices and polynomial counts. The dense input stores one
+entry per word. We charge for preparing each $n$-bit query vector,
+excluding the oracle's own storage and evaluation. The output gives the
+root state, a parent index and signed event for each non-root vertex,
+and one vertex index per row. If either dimension is zero the root alone
+suffices.
 
-\paragraph{The choice of a gain.}
+Appendix~\ref{sec:intervals} reduces the additional time to $O(nm)$
+given an order with at most two runs per inactive support. One call
+to the linear-time unrooted algorithm of~\cite[Theorem~1]{companion}
+supplies such an order or certifies infeasibility. The proof of
+Theorem~\ref{thm:main} is independent of that result.
+
+\paragraph{What can be prescribed?}
 A clade is the set of observed rows below a vertex, including rows at
-that vertex. If a gain spans an entire current component $W$, its loss
-must account for exactly $W\setminus S_i$. We ask whether this set can be
-imposed as a clade together with the losses already chosen. When a
-required clade overlaps a support without either containing the other,
-it determines both events of that character. The new clades may in turn
-determine further events. Theorem~\ref{thm:extension} shows that, on a
-feasible instance, the absence of a contradiction at the end of this
-process suffices. Thus the algorithm can take the first gain that passes
-the test, even if other gains would lead to different components.
+that vertex. If a required clade crosses a support, it fixes both events
+of that character. The new clades can force further events.
+Theorem~\ref{thm:extension} shows that these implications detect every
+obstruction to extending a feasible instance. For the other characters
+one must change the witness without inadvertently adding rows to a
+loss. We keep just the whole child clades contained in each event set.
+This simultaneous operation is the reason that arbitrary hereditary
+families work.
 
-\paragraph{Component bounds.}
-The binary $(1,2)$-phylogeny question of Goldberg et al.\
-\cite[\S7(iii)]{goldberg} gives a classical formulation of the
-zero-root problem when one designates an all-zero taxon and permits
-arbitrary ancestral vectors. Assign the bound one to state one and two
-to state zero, counting connected regions of each state for each
-character. Rooting at the designated taxon gives at most one entrance
-into the connected region of ones. Each exit starts a new zero region,
-so there is at most one exit. Subdivide multichange edges into single
-changes and contract unchanged edges. Conversely, a persistent tree
-satisfies these component bounds and can carry an extra zero taxon at
-its root. The designated taxon supplies the same root for every character.
+Section~\ref{sec:algorithm} first gives a direct algorithm for the
+ordinary problem. It tests whether the next gain can span an entire
+component, using all pending supports, including nonmaximal ones.
+For expensive loss tests this can repeat too many queries.
+Section~\ref{sec:oracle} instead refines the hierarchy. At most three candidate clades suffice at each step. We charge for both clades and
+columns, so that abandoned trials also fit the query bound.
 
-\paragraph{Directed character trees.}
-Ma\v{n}uch, Patterson and Gupta~\cite{cladistic} studied generalized
-cladistic character compatibility for nonbranching character trees.
-For the zero-root problem take $0\to 1\to 2$ as the directed character
-tree. An observed one allows $\{1\}$ and an observed zero allows
-$\{0,2\}$. State 0 means the character has never been gained on this
-path, and state 2 records a loss. Labeling the vertices below each loss
-with state 2 gives a directed history. Identifying state 2 with zero
-recovers the binary history. The phylogeny itself may branch. If it
-too must be a path, the earlier consecutive-ones criterion applies
-\cite{cladistic}. A solution exists exactly when some common row order
-makes the ones of every column consecutive. Zeros before the interval
-can take state 0 and those after it state 2.
+\paragraph{Related problems and algorithms.}
+Goldberg et al.~\cite[\S7(iii)]{goldberg} ask about binary
+$(1,2)$-phylogeny. Give the ones at most one connected region and the
+zeros at most two, with arbitrary ancestral vectors. In the presence
+of a designated all-zero taxon, rooting there gives each character at
+most one entrance into its one-region. Each exit creates a new
+zero-region besides the root region. Subdivide multichange edges and
+contract unchanged edges. Conversely a zero-root persistent tree
+satisfies these bounds and admits the extra taxon at its root.
 
-\paragraph{Paired columns and constraints.}
-Bonizzoni, Braghin, Dondi and Trucco~\cite{paired} represented the gain
-and loss by a pair of columns and characterized feasible completions by
-red-black graph reductions (Theorems~1--2 of the cited preprint).
-Their framework converts the choice of a completion into the choice of
-a reduction order. Sections~\ref{sec:events} and~\ref{sec:components}
-give the two equivalences in the conventions used here. Our extension
-theorem supplies the test for a single step of the order.
+The directed character chain $0\to1\to2$ of generalized cladistic
+compatibility~\cite{cladistic} distinguishes a zero before gain from a
+zero after loss. The ordinary observations allow $\{1\}$ and $\{0,2\}$.
+On a single branch from the zero root this gives the consecutive-ones
+criterion, since zeros before and after an interval of ones may take
+states 0 and 2. Feng and El-Kebir~\cite[Theorems~1 and~2]{dolphyin}
+use this criterion and recursively decompose branching trees into
+linear pieces.
 
-Bonizzoni, Carrieri, Della Vedova and Trucco~\cite{constrained} allow a
-specified zero entry to forbid a gain on the path to the corresponding species.
-They give a polynomial algorithm for an empty conflict graph and a
-search algorithm for the general case. A prescribed clade in our
-model constrains the hierarchy without forbidding persistence at
-individual matrix entries. Gusfield~\cite{gusfield} gave a
-sufficient test via galled trees and an integer linear programming
-formulation for general persistent phylogeny.
+Bonizzoni et al.~\cite[Theorems~1 and~2 of the preprint]{paired}
+encoded gain and loss by paired columns and characterized completion
+by red-black reduction. Gusfield~\cite[Theorem~1.2 and \S3 of the preprint]{gusfield}
+gave a sufficient condition using galled trees and an integer programming
+formulation. Bonizzoni et al.~\cite{maximal} gave a polynomial algorithm
+for maximal graphs, in which distinct supports are incomparable,
+with a bound of $O(n^3m^2)$ at the end of \S5 of their preprint.
+A separate preprint~\cite[\S8]{general} proposes a polynomial algorithm
+for general graphs using uniqueness of a safe source after a first move.
+Sections~\ref{sec:uniqueness}--\ref{sec:layers} examine this step.
+A four-row example refutes uniqueness under the cleanup convention
+specified there. A six-row example leaves two nonempty reducible
+continuations. We give an exponential lower bound on recursive calls
+under explicit retry rules, even on feasible inputs.
 
-\paragraph{Maximal supports and general instances.}
-Bonizzoni, Della Vedova, Soto Gomez and Trucco~\cite{maximal} gave a
-polynomial recognition algorithm for maximal graphs, where distinct
-supports are incomparable under inclusion. Their analysis gives
-$O(n^3m^2)$ time (end of \S5 of the cited preprint). As discussed there
-in \S6, passing to general graphs changes the behavior of partial
-reductions. For example, removing one maximal character can expose
-several previously hidden characters. The June 16, 2025 revision
-of a separate preprint by the same authors~\cite[\S8]{general} proposes
-a general algorithm based on uniqueness of a safe source after a first
-move. Sections~\ref{sec:uniqueness}--\ref{sec:layers} examine that step,
-the recursive search and its running time. The proof of
-Theorem~\ref{thm:main} is complete in Section~\ref{sec:algorithm} and
-uses all pending supports in every trial.
+Bonizzoni et al.~\cite{constrained} forbid persistence at specified zero
+entries and treat, in particular, matrices with edgeless conflict graph.
+Their constraints have the form $B_i\subseteq O_i$ for a fixed set of
+eligible zeros. Vu-Le~\cite[Theorem~2]{vule} restores a column compatible
+with all other supports by shrinking event sets. In a companion
+paper~\cite[Theorem~2 and \S4]{companion} we give linear-time algorithms
+for one-sided cell constraints and show hardness when pre-gain and
+post-loss requirements are mixed. We adapt the connected-union argument, the short list of
+candidates and geometric trial budgets from that paper. The present theorem allows,
+for example, $|B_i\cap G|\le b_{iG}$ for many overlapping groups $G$.
+Even allowing either of two zeros but forbidding their joint loss
+cannot be expressed by a single eligible set for that column.
 
-In cancer phylogenetics, Feng and El-Kebir~\cite{dolphyin} use the
-consecutive-ones criterion for linear 1-Dollo trees. Their algorithm,
-\emph{Dolphyin}, recursively decomposes the general problem into linear
-pieces. Our construction works directly
-with branching trees, with no restriction on the number of solutions
-of a maximal subinstance.
+Mislan~\cite[Lemma~3, Theorem~6 and Corollary~6a]{mislan} gives the
+same forcing rule and extension criterion for unrestricted losses,
+using successive grafts, and tests unions of siblings. His
+Theorem~14 also treats mixtures including two independent gains.
+Our extension controls each unforced loss by inclusion. This lets us
+handle independently specified hereditary constraints and count
+membership queries separately from work on the hierarchy.
+For $|B_i|+|B_j|\le b$, Theorem~\ref{thm:joint} gives a 2-SAT algorithm
+at $b=1$ and NP-completeness for fixed $b\ge2$ even on disjoint pairs.
+A single oracle for all loss sizes can require exponentially many queries.
 
 \section{Event sets and restriction}\label{sec:events}
 
@@ -169,7 +194,7 @@ We allow $U$, singletons and coincident event sets. The empty set
 denotes an omitted event.
 
 \begin{lemma}[Paired columns {\cite{paired}}]\label{lem:pairs}
-A zero-root tree exists if and only if there are sets
+For unrestricted losses a zero-root tree exists if and only if there are sets
 $B_i\subseteq U\setminus S_i$ such that, with $A_i=S_i\cup B_i$,
 all the $A_i,B_i$ form a laminar family. These sets yield a tree with
 at most $2m$ edges.
@@ -188,8 +213,8 @@ Attach each to its smallest strict superset, placing an artificial zero
 root above the maximal sets. The parent is well defined since all strict
 supersets of a nonempty member form a chain. Replace the incoming edge
 of each set by a path with one edge per event on that set. For nonempty
-$S_i$ a nonempty $B_i$ is strictly below $A_i$. Thus events on the same
-path may be ordered arbitrarily, even when they have different signs.
+$S_i$ a nonempty $B_i$ is strictly below $A_i$. Thus events for one set
+can be ordered arbitrarily, even when their signs differ.
 
 Place each row at the end of the path for the smallest event set
 containing it, or at the root if there is none. Its path from the root
@@ -204,13 +229,17 @@ zero root supplies $00$ even when the matrix has no such row on these
 columns. Requiring all four patterns among the observations would change
 the test.
 
-For a family $\cF$ of supports and a family $\cQ$ of prescribed sets,
-write $\Phi(\cF,\cQ)$ if one can choose pairs as in
-Lemma~\ref{lem:pairs} for which
+For an indexed family $\cF$ of supports with their loss rules and a
+family $\cQ$ of prescribed sets, write $\Phi(\cF,\cQ)$ if
+$B_i\in\mathcal L_i$ can be chosen so that
 \[
-             \cQ\ \cup\ \{A_i,B_i:S_i\in\cF\}
-             \quad\text{is laminar}.
+          \cQ\ \cup\ \{S_i\cup B_i,B_i:i\in\cF\}
+                  \quad\text{is laminar}.
 \]
+Here $i\in\cF$ ranges over the column indices, including repetitions.
+When all subsets are allowed we also identify $\cF$ with the supports
+themselves. The proof of Lemma~\ref{lem:pairs} applies verbatim with
+the loss tests, since $\emp\in\mathcal L_i$.
 For bare prescriptions, $\Phi(\cF,\cQ)$ expresses compatibility with
 a laminar hierarchy. A prescribed set need not occur as the descendant
 set of a vertex once edges without events are contracted. For instance,
@@ -220,7 +249,7 @@ although the event tree consists only of the root.
 An initially active character contributes its zero set $D$ to $\cQ$
 and supplies an actual event whenever $D\ne\emp$. Start its bit at one
 and place its unique loss on the incoming path for $D$, including when
-$D=U$. If $D=\emp$ no loss is needed. Duplicate supports can be solved
+$D=U$. If $D=\emp$ no loss is needed. With unrestricted losses, duplicate supports can be solved
 once and their event labels copied onto the same paths.
 
 \paragraph{Restriction.}
@@ -228,7 +257,8 @@ One may delete characters or requirements and restrict to any row set
 $W\subseteq U$. Intersect each retained set with $W$. Containment and
 disjointness persist, and
 $(A_i\cap W)\setminus(B_i\cap W)=S_i\cap W$. This applies even when
-the original witness used gains extending outside $W$.
+the original witness used gains extending outside $W$. A restricted
+loss remains legal by heredity. We query on original row indices.
 
 \section{Extension by laminar closure}\label{sec:closure}
 
@@ -255,7 +285,8 @@ Now $B_i\cap S_i=\emp$ and $A_i=S_i\cup B_i$ give the two equalities.
 \paragraph{The closure procedure.}
 Start $\Close(\cF,\cQ)$ with the distinct nonempty members of $\cQ$.
 Fail if two cross. Process each member $D$ once against every support.
-For each crossing insert the two sets in~\eqref{eq:force}, skipping
+For each crossing with $S_i$, fail if $D\setminus S_i\notin\mathcal L_i$.
+Otherwise insert the two sets in~\eqref{eq:force}, skipping
 duplicates and failing immediately if an insertion crosses a member
 already present. Process the new sets as well. Return the resulting
 family when no set remains to be processed. A support serves as a test
@@ -268,66 +299,85 @@ $2n-1$ distinct insertions, including the initial sets, can succeed.
 Lemma~\ref{lem:force} implies inductively that every inserted set is
 necessary given the original requirements.
 
-A single sweep can leave two compatible new clades, one of which forces
-a set crossing the other on the next sweep. Section~\ref{sec:algorithm}
-gives a five-row example. At closure, each support still to be realized
-uses whole blocks of the hierarchy at its smallest enclosing node.
-Projecting any unconstrained witness onto one row per block lets us
-realize these supports locally and then restore the blocks intact.
+The extension problem has a useful asymmetry. A support crossing the
+closure has no choice of events. For every other support we can change
+an old solution without adding a single row to either event.
 
 \begin{theorem}[Extension by laminar closure]\label{thm:extension}
-For arbitrary supports $\cF$ and prescribed sets $\cQ$,
+For an indexed family $\cF$ with hereditary loss constraints and any
+prescriptions $\cQ$,
 \begin{equation}\label{eq:extension}
  \Phi(\cF,\cQ)
  \quad\Longleftrightarrow\quad
  \Phi(\cF,\emp)\ \text{ and }\ \Close(\cF,\cQ)\text{ succeeds}.
 \end{equation}
+Given any witness on the right, the new event sets of each character
+whose support crosses no member of the closure can be chosen inside
+its respective old event sets.
 \end{theorem}
 
 \begin{proof}
-Necessity follows by forgetting $\cQ$ and by Lemma~\ref{lem:force}.
-For sufficiency fix an unconstrained witness. Augment the successful
-closure by $U$ and all singletons to obtain $\cH$. These additions
-cross no support. An empty ground set is immediate, and empty supports
-can use empty pairs.
+Necessity follows by forgetting $\cQ$ and applying Lemma~\ref{lem:force}
+at every insertion. For sufficiency fix a witness to $\Phi(\cF,\emp)$.
+Adjoin $U$ and the singletons to the successful closure to obtain a
+hierarchy $\cH$. They cross no support. Empty supports can use empty
+pairs, which also settles $U=\emp$.
 
-For each support crossing some $D\in\cH$, use~\eqref{eq:force} for
-one such $D$. Both sets belong to $\cH$ and their difference is the
-support. They are compatible with the entire hierarchy, so applying
-Lemma~\ref{lem:force} to this pair and any second crossing clade gives
-the same pair.
+If $S_i$ crosses some $D\in\cH$, take the pair in~\eqref{eq:force}.
+Both sets belong to $\cH$ and the loss passed its test. Any other
+crossing clade gives the same pair by Lemma~\ref{lem:force} applied
+to this one character and the hierarchy.
 
-Assign each remaining nonempty support $S$ to the smallest $H\in\cH$
-containing it. If $S=H$, use $(H,\emp)$. Otherwise the maximal proper
-members $H_1,\ldots,H_t$ inside $H$ partition $H$, since all singletons
-are present. Each $H_j$ meeting $S$ lies in $S$. Indeed, crossing is
-excluded and $S\subseteq H_j$ contradicts minimality. Thus $S$ is a
-union of children of $H$.
+For every remaining nonempty $S_i$ take the smallest $H\in\cH$
+containing it. If $S_i=H$, take $(H,\emp)$. Otherwise the maximal
+proper members inside $H$, its children, partition $H$. A child
+meeting $S_i$ lies in $S_i$, since crossing is excluded and a child
+containing $S_i$ contradicts minimality. Thus $S_i$ is a union of
+children.
 
-Choose one $h_j\in H_j$ per child. Restrict the fixed witness to these
-representatives and the unresolved characters assigned to $H$. Expand
-each resulting event set $E$ to
+For all these characters at $H$ apply the same map to both old events,
 \[
-                   E^\uparrow=\bigcup_{j:\,h_j\in E}H_j .
+     I_H(E)=\bigcup\{C:C\text{ is a child of }H,\ C\subseteq E\}.
 \]
-Disjointness of the blocks makes expansion preserve inclusions,
-disjointness and differences. In particular each expanded difference
-recovers its entire support. The expanded events at $H$ are laminar
-and compatible with $\cH$.
-
-Events constructed at disjoint nodes are disjoint. At a strict descendant
-of $H$ they all lie in a single child of $H$, which each expansion at
-$H$ contains or misses entirely. This proves compatibility across all
-nodes and with the pairs fixed by~\eqref{eq:force}, as required.
+This map preserves inclusions and disjointness and only deletes rows.
+It need not preserve arbitrary differences. Here, however, every child
+is either inside $S_i$ or disjoint from it. On a disjoint child the
+old gain and loss agree, and on an included child the gain is full and
+the loss empty. Hence
+\[
+       I_H(A_i)\setminus I_H(B_i)=S_i,\qquad
+       I_H(B_i)\subseteq B_i\in\mathcal L_i .
+\]
+The new losses are legal by heredity. Events at disjoint nodes are
+disjoint. Events at a strict descendant lie inside one child that each
+event at the ancestor contains or misses entirely. All are compatible
+with $\cH$, which already contains every forced pair.
 \end{proof}
 
-The witness used in this proof is an existence argument. The algorithm
-can enlarge the requirements of a feasible instance whenever closure
-succeeds, without knowing a witness. The factor $\Phi(\cF,\emp)$ in
-\eqref{eq:extension} is essential. Empty requirements pass closure
-even on an impossible matrix.
+With empty prescriptions closure always succeeds, so the feasibility
+hypothesis in~\eqref{eq:extension} is essential. The extension test
+needs no access to the witness used in the proof. Since each forcing
+step uses just one old clade, it also follows that on a feasible input
+a family of clades extends if each subfamily of size at most two
+extends. Indeed the union of the individual closures is closed, all
+its loss tests pass, and any crossing would already occur for two
+seeds. This extends the unrestricted observation
+of~\cite[Corollary~6b]{mislan}.
+
+\paragraph{Where heredity enters.}
+Write $124$ for $\{1,2,4\}$ when row indices are single digits. On four
+rows take $S_1=12$, $S_2=13$, with permitted losses
+$\{\emp,34\}$ and $\{\emp,4\}$, respectively. The pairs
+$(1234,34),(134,4)$ work. Prescribing $123$ triggers no crossing.
+Yet either nonempty loss would make an event cross $123$, and with
+both losses empty the gains cross. Here only the first family fails
+heredity. Even allowing the empty loss everywhere does not suffice.
 
 \section{Components and red-black reduction}\label{sec:components}
+
+We first consider unrestricted losses. Sections~\ref{sec:components}
+and~\ref{sec:algorithm} give a direct proof of polynomial recognition
+in this case, including initially active characters.
 
 Use a hypergraph on the remaining rows. Its black edges are the nonempty
 pending supports, and its red edges are the nonempty required loss sets.
@@ -395,7 +445,7 @@ Part (ii) shows that these conventions give the same existence criterion.
 The equivalence concerns the existence of a successful order. Different
 orders can fail or yield different trees.
 
-\section{The recognition algorithm}\label{sec:algorithm}
+\section{Choosing a spanning gain}\label{sec:algorithm}
 
 In a component $W$, the trial for $S$ proposes the pair
 $(W,W\setminus S)$. Its first set is automatically compatible with
@@ -436,7 +486,7 @@ several losses. Removing it from $R$ leaves all event records intact.
 When $P$ is empty, the remaining red sets are laminar and can be
 cleared from the outside in.
 
-\begin{proof}[Proof of Theorem~\ref{thm:main}]
+\begin{proof}[Correctness and cost of the component algorithm]
 \emph{Completeness.}
 Suppose the current instance is feasible. Deleting a universal red
 edge preserves feasibility by Lemma~\ref{lem:components}. Otherwise a
@@ -497,8 +547,7 @@ root alone suffices.
 \end{proof}
 
 \paragraph{Why propagation must continue.}
-For single-digit row indices write $124$ for $\{1,2,4\}$, and similarly
-for other sets. On five rows take, in order,
+On five rows take, in order,
 \[
                          12,\quad 13,\quad 124,\quad 145.
 \]
@@ -510,8 +559,203 @@ the matrix is feasible. Losses $45,245,5,2$ in column order give a
 witness. The second sweep is what prevents the algorithm from committing
 to the wrong gain.
 
+\section{Recognition with a linear number of loss queries}\label{sec:oracle}
+
+Testing all possible spanning gains is unnecessary. We shall grow a
+hierarchy, keeping the forced pairs after each successful trial.
+Many columns can force the same two clades. To bound the number of
+queries we must therefore count both clades added and columns settled.
+
+\subsection{The current hierarchy}
+
+Group identical input rows into classes, even if the oracles distinguish
+their indices. This is safe. In a witness replace each event by the
+union of all classes wholly contained in it. The calculation for $I_H$
+in Theorem~\ref{thm:extension} applies to this partition of $U$.
+Every support is recovered, no loss grows, and every initially
+active loss is unchanged. Queries below always use the original rows
+in the selected classes.
+
+There are at most $2m+1$ classes on a feasible input, by the edge bound.
+Reject a larger number. Make the classes the leaves of the hierarchy,
+starting with them and $U$. Insert the nonempty losses of initially
+active characters and run closure. Give empty inactive supports the empty pair. Whenever a crossing forces a pair, test the loss, insert
+both sets and record the pair. A forbidden loss or an incompatible
+insertion fails the closure. Retire a column once its pair has been recorded. Call
+the remaining initially inactive columns \emph{live}. Any later clade
+compatible with a recorded pair either
+does not cross the support or forces exactly that pair. Thus tests
+against retired columns are redundant.
+
+After a successful closure every live support is compatible with the
+hierarchy. A support that is a node can be retired with empty loss.
+Each other support belongs at its smallest enclosing node $H$ and is
+a union of at least two but not all of its children. A union of
+children can cross live supports only at this node. At an ancestor it
+lies inside one child, and at a descendant it contains or misses the
+entire node.
+
+In any completion respecting the hierarchy, the gain of a live
+support $S\subsetneq H$ assigned here lies in $H$. Otherwise it strictly
+contains $H$ and the loss crosses $H$. Moreover the gain meets at
+least two children, so it is a union of children, as is the loss.
+If $S$ misses just one child $C$, the only possible pairs are
+$(H,C)$ and $(S,\emp)$. Ask whether $C$ is allowed. If it is, record
+the first pair. If it is not, insert the compulsory clade $S$ and
+record the second pair, propagating any new constraints.
+
+\subsection{Finding a short list of refinements}
+
+Identify the $d$ children of the current node with a set $V$.
+A subset of $V$ denotes the union of the corresponding row blocks.
+A proper refinement is a union of between 2 and $d-1$ children.
+The following version of the three-candidate argument
+of~\cite[\S4]{companion} stops a connected growth process as soon as
+at most one child is missing. Only connected unions are needed.
+
+\paragraph{Connected unions.}
+In a fixed witnessing hierarchy the union of intersecting differences
+$A\setminus B$ and $G\setminus J$ is again a clade difference, allowing
+empty loss. Indeed assume $G\subseteq A$, since the gains intersect.
+If $G\setminus J$ misses $B$, the first difference already contains the
+second. Otherwise $G$ meets $B$ and has a point outside it, so
+$B\subseteq G$. The union is then $A\setminus(B\cap J)$, and the
+intersection is empty or the smaller loss. Induction gives the same
+conclusion for any sequence in which each new support meets
+the preceding union. No loss rule is imposed on such a union.
+
+\paragraph{The list.}
+Take all live supports at $H$ after dealing with the one-child
+complements above. Assume some remain, each of size between 2 and
+$d-2$ on $V$. If the support hypergraph on $V$ is disconnected,
+including isolated children, offer just one component containing an
+edge. It is a proper refinement crossing no live support and therefore
+passes closure.
+
+Otherwise start with any live support at this node. Repeatedly add a
+support meeting and enlarging the current union, stopping when the
+union first has size at least $d-1$. Write $R$ for the preceding union
+and $K$ for the last support. Offer
+\begin{equation}\label{eq:offers}
+             V\setminus R,\qquad V\setminus K,\qquad
+             R\cup K\quad\text{if }R\cup K\ne V .
+\end{equation}
+All listed sets are proper refinements, since both $R$ and $K$
+have size between $2$ and $d-2$. In any solution respecting the current
+hierarchy, $R$ and $K$ are clade differences on the children by the
+preceding argument. Their gains meet and the larger contains $R\cup K$.
+If it is proper, it equals $R\cup K$ since at most one child is missing.
+If it is $V$, its loss is one of the first two candidates. Hence at
+least one trial must pass on a feasible instance.
+
+\paragraph{Preserving feasibility.}
+Try adding a candidate and closing against the live columns. Keep the
+first successful closure, with all its recorded pairs. If none succeeds,
+reject. Whenever the current instance is feasible,
+forgetting the current requirements gives a witness for the live
+columns alone. Theorem~\ref{thm:extension} reapplies all current
+requirements together with the proposed clade, since the old hierarchy
+is already closed and the trial processes all new clades. All previously recorded pairs are already in the hierarchy and
+can be restored, even if the new witness used different events for those
+columns. Conversely a rejected compulsory insertion or exhaustion of
+the list rules out a solution at that step. Each successful refinement
+adds a node, and each retirement fixes a legal pair. At termination
+discard auxiliary clades and construct the tree from the recorded
+events by Lemma~\ref{lem:pairs}. This proves correctness for any order
+of successful trials.
+
+\begin{center}
+\setlength{\fboxsep}{7pt}
+\fbox{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\small
+\textbf{Recognition with loss queries}\par
+\begin{enumerate}[leftmargin=2em,itemsep=1pt,topsep=3pt]
+\item Group equal rows and check their count. Initialize as in Section~6.1.
+\item While any column is live, take one and find its least container $H$.
+\item \quad Scan live columns at $H$. Retire equal supports with empty loss.
+\item \quad For each support missing only child $C$, query the loss $C$.
+\item \qquad If allowed, record $(H,C)$ and retire the column.
+\item \qquad Otherwise retire it with $(S,\emp)$, insert $S$, close and restart at line 2.
+\item \quad If no live column remains at $H$, restart at line 2.
+\item \quad Try the listed refinements on separate copies by Section~\ref{sec:cost}.
+\item \quad Keep the first successful copy, including retirements. Reject if all fail.
+\item Construct the tree from the records. Any failed compulsory closure rejects.
+\end{enumerate}
+\end{minipage}}
+\end{center}
+
+
+\subsection{Paying for trials}\label{sec:cost}
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:main}]
+A binary trie groups the input rows in $O(nm)$ time and words.
+Thereafter at most $\min(n,2m+1)\le3h$ classes remain, so every
+compatible hierarchy has $O(h)$ nodes. Store each set as a length-$n$
+vector. Insertion attempts, including duplicate detection and the
+update of inclusion parents, take $O(nh)$ time each. For a new set
+find its smallest strict superset and reparent the children contained
+in it. Queue each new clade once for a scan of all live columns,
+costing $O(nm)$ per scan. On a crossing, retire the column as soon
+as its loss is approved and both insertions succeed, before processing
+another queued clade. Thus the extra work per such column is $O(nh)$
+plus one query.
+
+Here are details of the work between refinements. First choose any live
+support and find its least container $H$ in $O(nh)$ time. Scan the
+columns once for that node, restarting after any compulsory insertion.
+Label each row of $H$ by its child in $O(nh)$ time. A live support is
+assigned here exactly when it lies in $H$ and meets two or more children,
+with equality to $H$ handled separately. If $H$ is a leaf, just retire
+the equal supports. For an internal node this pass also builds the
+incidence lists on the children in $O(nm)$ time. A graph traversal
+from a support yields a component and the growth order
+in~\eqref{eq:offers}, ignoring steps adding nothing. A pass without an insertion exhausts
+its node. No live support can move to another old node, since its
+least container stays fixed or becomes a new node. Thus there are $O(h)$ passes,
+including passes interrupted by insertions. All preliminary, compulsory
+and final operations together take $O(nmh)$ time and $O(m)$ queries.
+For reconstruction, match each event to one of the $O(h)$ nodes,
+suppress unused nodes and assign each row to its smallest remaining
+container or the root.
+
+For a trial charge $m$ units to start, $m$ per new clade, and $h$ per
+forced column, including its query and both attempted insertions.
+Charge before doing the work, also on a failing column. Each unit
+covers $O(n)$ time, with the initial charge paying for a private copy
+and the proposed insertion. One complete trial costs $O(mh)$ units
+even on failure. The initial charge alone would not cover a long
+failed trial at every step.
+
+Give each of the at most three trials a budget of $m$ units. Stop a
+trial before exceeding its budget. Discard failed trials and double
+the budget for unfinished ones, restarting them deterministically
+from the same hierarchy, until a success or exhaustion. For a winner
+of cost $c$ the final budget is less than $2c$. Summing the geometric
+series over all candidates costs $O(c)$ units. Over all winners the
+initial and clade charges total $O(mh)$ because each win adds a clade
+and there are $O(h)$ clades. The column charges total $O(hm)$ since
+retirements are permanent. A terminal unsuccessful round costs another
+$O(mh)$ by the same doubling argument. Each query used in these trials
+costs at least $h$ units, so even repeated queries total $O(m)$.
+The time is $O(nmh)$ and a constant number of copies use $O(nm)$ words.
+
+For the lower bound take one character of support $23$ with only
+the empty loss allowed, and $m-1$ characters of support $12$ on
+three rows. The clade $23$ forces loss $3$ for every copy of $12$.
+Allowing this singleton for all copies gives a solution. Disallowing
+it for any one copy destroys all solutions. An algorithm
+missing even one copy receives identical answers on these two inputs.
+Thus it must query each copy on the feasible input.
+\end{proof}
+
+For example, to minimize the largest number of observations below
+any loss, test $|B_i|\le b$ and check the initially active losses
+directly. Binary search on $0,\ldots,n$ uses $O(\log(n+1))$ recognition
+runs, including the test for feasibility at $b=n$. The objective counts affected observations per loss.
+
 \section{Safe sources after a realization}\label{sec:uniqueness}
 
+In Sections~\ref{sec:uniqueness}--\ref{sec:layers} and the projection tests in Appendix~\ref{sec:boolean} losses are unrestricted.
 We now consider the general-graph argument in \cite[\S8]{general}.
 All references to numbered definitions, remarks, propositions, theorems
 and algorithms in that preprint use the
@@ -616,7 +860,9 @@ at the choice. For example the event pairs for $A,X,Y$ can be
 \[
                    (1234,4),\qquad (234,3),\qquad(34,\emp).
 \]
-The two choices have distinct profiles. This contradicts Proposition~74.
+The two choices have distinct profiles. This contradicts the uniqueness conclusion of Proposition~74 with
+the residual convention above. Section~\ref{sec:hidden} gives two
+continuations even if the next residuals must be nonempty and connected.
 
 \paragraph{Minimality.}
 Consider a nonempty cleaned residual component with two distinct next
@@ -940,8 +1186,9 @@ hypothesis of Theorem~75.
 \subsection{A layer with two visits to the previous instance}\label{sec:layer}
 
 Let $H$ be a connected all-black instance on $V$ without a universal
-character. For the second application we also allow one nonempty proper
-red neighborhood $D\subsetneq V$ that stays in this component.
+character. In the second application include one nonempty proper red
+neighborhood $D\subsetneq V$ in this component. The black graph
+on $V$ remains connected.
 Adjoin four rows $a,b,c,d$, extend the old black columns by zeros,
 and retain $D$ if present. Write $E=V\cup\{a\}$. The three new black
 supports of $L(H)$ are
@@ -986,7 +1233,8 @@ at the intermediate degenerate skeleton.
 
 \subsection{An infeasible family and an exact call count}\label{sec:count}
 
-Take $H_0$ on four rows with black supports $12,13,24,34$. By symmetry
+Take $H_0$ on four rows with black supports $12,13,24,34$, the cycle
+of~\cite[Example~2 of the preprint]{paired} up to relabeling. By symmetry
 try $12$ as the full gain guaranteed in a solution by
 Lemma~\ref{lem:components}. Its loss $34$ forces gains $134$ and $234$
 for $13$ and $24$, respectively. They cross. Hence $H_0$ is infeasible.
@@ -1084,10 +1332,116 @@ exploration tree for the two lists and retry rules of
 Section~\ref{sec:search}. Memoizing
 identical subinstances could merge the repeated visits in this family.
 Bounding the number of distinct states would require a separate
-argument. The algorithm of Section~\ref{sec:algorithm} avoids the
+argument. The component algorithm of Section~\ref{sec:algorithm} avoids the
 repeated visits by testing each proposed loss before committing to it.
 
-\section{Boolean projections of completions}\label{sec:boolean}
+\paragraph{Verification and scope.}
+Appendix~\ref{sec:checks} describes finite tests. The accompanying
+Lean~4 development (\texttt{lean/}, 102 files, 30{,}966 lines, 822
+exported targets) verifies the paired-event characterization,
+hereditary forcing and extension with containment, component
+reductions, ordinary retries, and recognition and compact
+reconstruction with linear query bounds, together with deterministic
+query and cell-probe lower bounds, the small-budget algorithm, the
+polynomial certificate verifier, and the quadratic reduction from
+degree-four graph three-colourability. For dense inputs and supplied
+two-interval orders, Lean bounds block charges and reserved storage
+for a round-robin implementation; after successful unrestricted
+reconstruction it proves that a suitable two-interval order exists,
+while extracting it from the returned tree in linear time, the
+word-RAM implementation details, and arbitrary-depth equivalence with
+the flat bit-mask evaluator remain analytic. Appendix~\ref{sec:lean}
+specifies the exact scope and kernel checks.
+
+\section*{Author contributions and use of AI}
+Qian Peng and Peiwei Wu conceived the research program, shaped the mathematical framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, Lean 4 formalization, verification scripting, and manuscript drafting.
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{goldberg}
+L.~A. Goldberg, P.~W. Goldberg, C.~A. Phillips, E.~Sweedyk, and T.~Warnow.
+\emph{Minimizing phylogenetic number to find good evolutionary trees}.
+Discrete Applied Mathematics \textbf{71}(1--3) (1996), 111--136.
+\href{https://doi.org/10.1016/S0166-218X(96)00060-1}{doi:10.1016/S0166-218X(96)00060-1}.
+
+\bibitem{cladistic}
+J.~Ma\v{n}uch, M.~Patterson, and A.~Gupta.
+\emph{Towards a Characterisation of the Generalised Cladistic Character
+Compatibility Problem for Non-branching Character Trees}.
+In \emph{Bioinformatics Research and Applications (ISBRA 2011)},
+Lecture Notes in Computer Science \textbf{6674}, Springer (2011), 440--451.
+\href{https://doi.org/10.1007/978-3-642-21260-4_41}{doi:10.1007/978-3-642-21260-4\_41}.
+
+\bibitem{paired}
+P.~Bonizzoni, C.~Braghin, R.~Dondi, and G.~Trucco.
+\emph{The binary perfect phylogeny with persistent characters}.
+Theoretical Computer Science \textbf{454} (2012), 51--63.
+\href{https://doi.org/10.1016/j.tcs.2012.05.035}{doi:10.1016/j.tcs.2012.05.035}.
+\href{https://arxiv.org/abs/1110.6739}{arXiv:1110.6739}.
+
+\bibitem{constrained}
+P.~Bonizzoni, A.~P.~Carrieri, G.~Della Vedova, and G.~Trucco.
+\emph{Explaining evolution via constrained persistent perfect phylogeny}.
+BMC Genomics \textbf{15}(Suppl~6) (2014), Article~S10.
+\href{https://doi.org/10.1186/1471-2164-15-S6-S10}{doi:10.1186/1471-2164-15-S6-S10}.
+Related preprint, \emph{Algorithms for the Constrained Perfect Phylogeny
+with Persistent Characters}, \href{https://arxiv.org/abs/1405.7497}{arXiv:1405.7497}.
+
+\bibitem{gusfield}
+D.~Gusfield.
+\emph{Persistent Phylogeny: A Galled-Tree and Integer Linear Programming Approach}.
+In \emph{ACM-BCB} (2015), 443--451.
+\href{https://doi.org/10.1145/2808719.2808765}{doi:10.1145/2808719.2808765}.
+\href{https://arxiv.org/abs/1506.00678}{arXiv:1506.00678}.
+
+\bibitem{general}
+P.~Bonizzoni, G.~Della Vedova, M.~Soto Gomez, and G.~Trucco.
+\emph{On Computing the Dollo-1 phylogeny in polynomial time}.
+\href{https://arxiv.org/abs/1611.01017v2}{arXiv:1611.01017v2},
+submitted November 3, 2016, revised June 16, 2025.
+
+\bibitem{maximal}
+P.~Bonizzoni, G.~Della Vedova, M.~Soto Gomez, and G.~Trucco.
+\emph{On recognizing graphs representing persistent perfect phylogenies}.
+Natural Computing \textbf{24}(3) (2025), 781--795.
+\href{https://doi.org/10.1007/s11047-025-10039-4}{doi:10.1007/s11047-025-10039-4}.
+\href{https://arxiv.org/abs/2507.18281v1}{arXiv:2507.18281v1}.
+
+\bibitem{dolphyin}
+D.~W. Feng and M.~El-Kebir.
+\emph{Dolphyin: a combinatorial algorithm for identifying 1-Dollo phylogenies in cancer}.
+Algorithms for Molecular Biology \textbf{21}(1) (2026), Article~11.
+\href{https://doi.org/10.1186/s13015-026-00303-2}{doi:10.1186/s13015-026-00303-2}.
+
+\bibitem{vule}
+T.-A. Vu-Le.
+\emph{Constrained persistent perfect phylogeny with few loss choices}.
+\href{https://github.com/vltanh/phylogenetics-open-questions/tree/main/answers/packages/bonizzoni2014.1-constrained-completion}{Formal Phylogenetics project}, 3 December 2026.
+
+\bibitem{companion}
+Q.~Peng and P.~Wu.
+\emph{Linear-Time Unrooted Binary $(1,2)$-Phylogeny and a Trichotomy
+for Constrained Persistent Phylogeny}.
+Zenodo (2026).
+\href{https://doi.org/10.5281/zenodo.25128855}{doi:10.5281/zenodo.25128855}.
+
+\bibitem{mislan}
+M.~Mislan.
+\emph{Polynomial-Time Recognition and Reconstruction of Unrestricted
+1-Dollo Phylogenies via Forced-Clade Closure and Laminar Grafting}.
+\href{https://hexagonmath.org/2612.01566}{Hexagon 2612.01566} (2026).
+
+\bibitem{gjs}
+M.~R. Garey, D.~S. Johnson, and L.~Stockmeyer.
+\emph{Some simplified NP-complete graph problems}.
+Theoretical Computer Science \textbf{1}(3) (1976), 237--267.
+\href{https://doi.org/10.1016/0304-3975(76)90059-1}{doi:10.1016/0304-3975(76)90059-1}.
+
+\end{thebibliography}
+
+\appendix
+\section{Boolean projections and shared loss budgets}\label{sec:boolean}
 
 Can one describe the possible losses or relative positions of gains
 by a 2-CNF formula? For crossing supports $S_i,S_j$ the gains meet,
@@ -1187,298 +1541,332 @@ forces crossing losses $45,35$ for $13,14$. Symmetry excludes every
 possible full gain. Theorem~\ref{thm:extension} tests extendibility of
 a prescribed hierarchy without encoding the entire completion space.
 
-\section{Reproducible finite checks}\label{sec:checks}
+\paragraph{Sharing a budget across columns.}
+A budget of one on two columns requires at least one of the two
+to be lossless. This is a choice of a prescribed clade. At budget
+two we can instead distinguish the three permutations of $(2,1,1)$
+in the three-arm example.
 
-The companion program \texttt{verify\_1dollo\_polytime.py} runs on
-Python 3.9 or later using only the standard library. It runs in one
-process and one thread. The counts below are from the default suite
-on Python 3.9.7. The sampled counts are observations for the stated seeds.
-The \texttt{--fast} option selects a shorter suite. Both print
-\texttt{PASS} on success and raise an exception on a failed check.
-The general extension, running-time and branching claims follow from
-the proofs above. The finite comparisons test decisions, witnesses
-and the stated search conventions.
+\begin{theorem}\label{thm:joint}
+Fix an integer $b\ge0$. Given a complete binary matrix with zero root
+and a graph on its columns, impose
+\[
+                 |B_i|+|B_j|\le b\qquad\text{for each edge }ij.
+\]
+Feasibility is decidable in polynomial time for $b\le1$ and is
+NP-complete for every $b\ge2$. Hardness holds for a perfect matching,
+with each support occurring at most four times. For $b=2$ all
+supports in the reduction have size two.
+\end{theorem}
 
-\subsection{Independent decisions and certificate checks}
+\begin{proof}
+First impose $|B_i|\le b$ on every nonisolated column, and reject if
+this per-column instance is infeasible. This solves $b=0$. For $b=1$
+introduce a variable $z_i$ requesting an empty loss. Add $z_i\lor z_j$
+for every edge. Requesting empty losses on a set of columns is
+equivalent to prescribing their supports as clades. Indeed, whenever
+the supports are compatible with a witness, we can replace all the
+requested pairs by $(S_i,\emp)$ simultaneously.
 
-\paragraph{Tree topologies.}
-The functions \texttt{shapes}, \texttt{labelings} and
-\texttt{tree\_index} enumerate unordered rooted binary trees on labeled
-leaves, including a stem above the top vertex. For a single bit they
-try no change or a legal flip on each edge. The second subtree receives
-the gain and loss budgets left by the first, enforcing the bounds over
-the whole tree. Each pattern indexes the topologies supporting it.
-Intersecting these indices over the columns tests for a common topology.
-The largest index has $13!!=135{,}135$ topologies on eight labeled rows.
+Use closure to test each single request and each pair of requests.
+For a failed single test add $\neg z_i$, and for a failed pair add
+$\neg z_i\lor\neg z_j$. By the pairwise extension property following
+Theorem~\ref{thm:extension}, all true requests in a satisfying assignment
+extend together. Each edge now has a lossless endpoint and its other
+endpoint loses at most one observation. Conversely, any solution
+satisfies the formula by marking all its lossless columns. There are
+quadratically many polynomial tests, and 2-SAT is in $\mathbf P$.
 
-To justify this test for internal labels, attach a leaf by an unchanged
-edge for each internal or repeated label, prune unobserved branches,
-refine multifurcations with unchanged edges and suppress unary paths,
-retaining a stem. A gain followed by a loss of the same bit on a
-suppressed path can be omitted when the endpoint states agree.
-Conversely, on a common topology one can serialize changes of different
-bits along each edge and contract unchanged edges. The resulting tree
-has the required single-event labels.
+For $b\ge2$ reduce from three-colorability of graphs of maximum degree
+four~\cite[Theorems~2.1--2.3]{gjs}. Omit isolated vertices. For each
+vertex take four private rows. For each incident edge give this vertex
+a fresh copy of the three columns $12,13,14$ on those rows. Each column is
+zero outside its indicated block.
 
-\paragraph{Completions and reductions.}
-The function \texttt{completions} enumerates subsets of the zero rows
-for each loss, testing both event sets for crossings against earlier
-sets. It uses neither closure nor components. The function
-\texttt{orders2012} enumerates black orders, removing only free red
-characters automatically. The separate search \texttt{reduce\_all}
-also clears black universals. These graph oracles cache small decision
-states. The branching experiment counts each call to \texttt{visit}
-inside \texttt{general}, including repeated visits to the same component.
-It excludes the work of the safety tests from the call count.
+Restrict a solution to one vertex's rows and choose any one copy of
+each arm. Exactly one restricted loss has size two. Replacing a single
+copy cannot change which arm this is, since the other two sizes already
+determine the third. Thus each vertex has a well-defined color, the
+index of that arm. The original losses can only be larger.
 
-\paragraph{Constructive recognition.}
-The functions \texttt{closure} and \texttt{greedy} implement the
-polynomial algorithm independently of the enumeration oracles. Columns
-are integer masks with row 1 in the least significant bit.
-For ordinary inputs \texttt{greedy(n, cols)} returns \texttt{None}
-on failure and a tuple of loss masks on success. The gains are recovered
-as $A_i=S_i\cup B_i$. The function \texttt{make\_tree} returns
-parent/event records and a vertex for each row. The root is vertex 0,
-edge $j$ creates vertex $j$, and signed one-based column indices label
-events. The root state is implicit in the column order. The tests
-encode each prescription as the zero set of an extra initially active
-bit, with these bits following the initially inactive ones.
+For each edge $uv$ and each arm make a private block consisting of
+a row $a$ and two disjoint sets $L,R$ of $b-1$ other rows each.
+Add columns $P=\{a\}\cup L$ and $Q=\{a\}\cup R$. Pair $P$ with
+the edge's copy of the arm at $u$ and $Q$ with its copy at $v$.
+The gains of $P,Q$ meet at $a$, so one contains the other. Its
+loss contains all of $R$ or all of $L$, respectively. Thus at least
+one endpoint's arm must have loss size at most one. The endpoints
+cannot have the same color.
 
-On acceptance, \texttt{certified} checks both certificates.
-The function \texttt{valid\_loss} checks the number of losses, the
-domains of all masks, $S_i\cap B_i=\emp$ and laminarity of the
-reconstructed gains, losses and prescribed sets. Disjointness gives
-the required difference since $A_i$ is defined as $S_i\cup B_i$.
-The independent replay in \texttt{valid\_tree} checks the support and
-prescription domains, parent and character indices, signed-event
-uniqueness throughout the tree, the state before each flip and the
-vertex and state of every row. It forbids regaining an initially active
-bit. The replay stores intermediate states for validation only.
+Conversely, take a proper coloring and repeat its indicated three-arm
+witness on every copy at each vertex. For each edge and arm at least
+one endpoint has loss size one. Give its paired auxiliary column the
+whole private block as gain, hence loss size $b-1$, and the other
+auxiliary column its own support as gain with empty loss. These events
+are laminar within the block. Both budgets hold since $b\ge2$.
+Different blocks are disjoint. Every column was paired once, the
+construction has polynomial size for fixed $b$, and
+Lemma~\ref{lem:pairs} gives a polynomial certificate.
+\end{proof}
 
-\paragraph{Coverage.}
-The following full-mode cases compare the constructive algorithm with
-tree enumeration, completion enumeration and both graph conventions.
-Suites overlap, and isomorphic inputs can contribute more than once.
-\begin{center}
-\small
-\begin{tabular}{@{}lrr@{}}
-\toprule
-Scope & \YES & \NO\\
-\midrule
-All labeled matrices, 1--3 rows and 1--4 columns & 5,050 & 0\\
-All labeled matrices, 4 rows and 1--4 columns & 69,832 & 72\\
-4 rows, arbitrary width after simplification & 864 & 160\\
-5 rows, at most 4 distinct nonconstant supports & 31,566 & 365\\
-6 rows, at most 3 distinct nonconstant supports & 39,654 & 120\\
-Connected non-maximal samples, 4--6 rows & 4,186 & 814\\
-7 rows and 8 columns, sampled & 5 & 59\\
-8 rows and 8 columns, sampled & 1 & 63\\
-8 rows and 8 columns, generated from hierarchies & 64 & 0\\
-\bottomrule
-\end{tabular}
-\end{center}
-The distinct-support enumerations ignore column order. Constants and
-duplicates are redundant, and a singleton can use a singleton gain with
-no loss. On four rows this leaves six pairs and four triples, giving
-$2^{10}$ families for arbitrary width. The larger random and generated
-cases use seed \texttt{250718281}.
+\paragraph{A single joint oracle.}
+If one membership oracle tests a nonempty downward-closed family of
+vectors $(|B_i|)_{i=1}^m$ in the coordinatewise order, deterministic
+decision can require $3^k$ queries on $4k$ rows and $3k$ distinct
+columns. Use $k\ge1$ disjoint blocks, one triple of arms per block.
+Restriction shows that the sum of the loss sizes is at least $4k$.
+All $3^k$ concatenations of permutations of $(2,1,1)$ occur by disjoint
+union. Start with the oracle accepting precisely vectors of sum less
+than $4k$. This is a negative instance. Adjoining any one of those
+$3^k$ vectors preserves downward closure and gives a positive instance
+differing at just that query. On the negative instance a deterministic
+algorithm must ask them all.
 
-\paragraph{Prescribed clades.}
-With three distinct nonconstant supports and two distinct nonconstant
-prescribed sets on four rows there are
-$\binom{14}{3}\binom{14}{2}=364\cdot91=33{,}124$ cases. The test
-compares~\eqref{eq:extension} with completion enumeration, graph
-reduction, the ordinary-list recursion of Lemma~\ref{lem:ordinary}
-and the constructive algorithm.
+\section{Finite checks}\label{sec:checks}
 
-A second test checks membership of required clades directly on the
-enumerated topologies. On four rows at most two distinct nontrivial
-proper clades can coexist, by the $2n-1$ bound after including the
-singletons and the whole set. The $1{,}024$ reduced support families
-and all prescriptions of zero, one or two such sets give
-$1{,}024(1+10+45)=57{,}344$ cases. Of these, $8{,}864$ are feasible
-and $48{,}480$ infeasible. This tests both~\eqref{eq:extension} and
-the constructed witnesses, including the decision when the
-unconstrained family is itself infeasible.
+\paragraph{Hereditary constraints.}
+Our program \texttt{verify\_hereditary.py} implements
+Section~\ref{sec:oracle}, including class compression and the doubling
+schedule. An independent test builds rooted binary trees by adjoining
+each new leaf as a sibling of each possible clade, including the root. For each tree it indexes all differences
+of nested clades with their loss sets, allowing empty events.
+Intersecting the indices of the allowed pairs across columns and
+requiring every prescribed clade tests for a common tree. Internal
+and repeated placements can be moved to distinct leaves on unchanged
+edges, and multifurcations refined without changing any event.
+Conversely the selected pairs in any one tree are laminar.
 
-\subsection{Source lists, layers and controls}
+On four labeled rows there are six pair supports with five nonempty
+hereditary families each, and four triples with two each. Take all
+multisets of three of these 38 types, and prescribe either nothing
+or one of the ten nontrivial proper clades. Among
+$11\binom{40}{3}=108{,}680$ cases, $25{,}256$ are feasible. The program
+also samples 500 cases at each of five, six and seven rows, including
+up to three prescriptions. It checks~\eqref{eq:extension}, the decision,
+and the legality of every returned loss vector. A reverse traversal
+of the tree reconstructs the descendant sets of all loss edges from
+the placements and compares them with the reported and fixed losses.
+It tests the lower-bound family with one, two, seven and 31 copies,
+including every single denial. The tests do not measure RAM costs.
 
-Starting from nested supports, a path or three arms, the sample generator
-adds entries and columns and retains connected non-maximal instances.
-For seed \texttt{161101017} the full sample has $5{,}000$ inputs. The
-table counts feasible inputs rejected by each rule of
-Section~\ref{sec:search}. Both active-list rows restrict the candidates
-to sources of the ordinary diagram before testing safety in $G^A$.
-These counts do not test a search over all incidence-minimal safe
-species of $G^A$ under Definitions~2, 11 and~20.
-\begin{center}
-\small
-\begin{tabular}{@{}lr@{}}
-\toprule
-Candidate rule in \texttt{general} & False negatives\\
-\midrule
-Ordinary list, no shortcut & 0\\
-Filtered active list, no shortcut & 1,405\\
-Filtered active list, degenerate shortcut & 642\\
-Active chains, degenerate shortcut & 1,082\\
-\bottomrule
-\end{tabular}
-\end{center}
-No rule returned a false positive. First-level trials of the filtered
-active list on feasible inputs yielded $8{,}177$ nonempty component
-occurrences, $1{,}983$ with multiple choices. Trials need not isolate
-a row in the full graph.
+\paragraph{Interval prefixes.}
+The program \texttt{verify\_intervals.py} compares the halving step of
+Appendix~\ref{sec:intervals} with explicit unions. It checks all
+667,655 ordered lists of one to three labels on $4\le d\le7$ positions,
+each label having at most two runs and size between $2$ and $d-2$.
+Repeated labels and lists never reaching $d-1$ are included.
 
-Equal projected profiles count once in the poset and degeneracy test.
-Black takes precedence in a mixed tie of positive sets. The examples
-in Sections~\ref{sec:tiny}, \ref{sec:hidden} and \ref{sec:shortcut}
-do not depend on such a tie. The chain rule searches saturated paths
-from ordinary sources to sinks. Gains on each arc and in shortcut
-batches use increasing support masks. Direct safety requires success
-in every order of the source characters.
+\paragraph{Shared budgets.}
+The program \texttt{verify\_budgets.py} checks the unit-budget formula
+against direct completion in 45,760 four-row cases. It also checks
+the repeated arms through four copies and the auxiliary block for
+$2\le b\le8$. The tests use enumeration in place of closure.
 
-\paragraph{Individual witnesses.}
-The function \texttt{small\_audit} checks the source lists, terminal
-case, projected universal and component split. Its restricted $4\times3$
-enumeration finds 84 eligible families and 24 retained moves. On six
-rows it checks both endpoint chains, the residual components, their
-reductions by $Y$ and both loss tuples. On the star it checks the
-incidences and both orders at the ordinary sink. It replays the exact
-five-column path and both branches of Section~\ref{sec:shortcut}
-independently of the tree built from the losses. It checks that both
-orders of the two-character batch and all six orders of the three-character
-batch yield the same infeasible residual.
-The function \texttt{port\_checks} enumerates the three Boolean
-projections, checks the bits and tree for each of the seven loss tuples
-in Section~\ref{sec:boolean}, and tests the four arms and each triple.
+\paragraph{Ordinary recognition.}
+The separate \texttt{verify\_1dollo\_polytime.py} compares the component
+algorithm with tree enumeration, paired-column completion and two
+red-black reduction conventions. Its topology test tracks the remaining
+global gain and loss budgets through both subtrees. On acceptance it
+checks the loss masks, then independently replays all signed events,
+parent references and row placements. The full suite includes all
+$2^{10}$ families of distinct pair and triple supports on four rows.
+Constants, duplicates and singletons do not change ordinary feasibility.
+Adding zero, one or two nontrivial proper prescribed clades gives
+$57{,}344$ cases, of which $8{,}864$ are feasible. Three such distinct
+clades would already exceed the laminar bound with the four singletons
+and the root. The supplement gives the other suite counts and seeds.
 
-\paragraph{Layered families.}
-In the full suite \texttt{tower\_checks} verifies rejection and exactly
-$3\cdot2^k-2$ calls on $L^k(H_0)$ for the active list without the
-shortcut through $k=8$. For $K_k$ it checks the displayed loss tuples
-and their trees separately from the recognizer's certificates, and
-checks that both batch orders expose $J_k$ with red $123$. It tries
-sources in decreasing order of their least representative row, so
-$X_*$ is tried first when the shortcut is off. Through $k=8$ the
-filtered active list with and without the shortcut and the chain rule
-with the shortcut all reject these feasible inputs in this order.
-Through $k=4$ the ordinary list accepts without the shortcut and
-rejects with it. The program checks at least $2^k$ \emph{total calls}
-per search on $K_k$. It does not separately count visits to the
-failed base or calls in the failed subcall. Section~\ref{sec:layers}
-proves those bounds.
+\paragraph{Source lists and repeated calls.}
+The restricted $4\times3$ test of Section~\ref{sec:hidden} checks
+84 eligible families and 24 retained moves. On 5,000 sampled connected
+non-maximal inputs the ordinary list without the shortcut missed no
+feasible instances. The filtered active list missed 1,405 without
+the shortcut and 642 with it. The chain test with the shortcut missed
+1,082. The tests implement Section~\ref{sec:search}, with equal
+projected profiles identified, black preferred in mixed ties, and
+increasing support masks within arcs and shortcut batches. These
+counts concern that sample and those conventions only.
 
-\paragraph{Controls.}
-Negative controls include two losses on sister branches, a repeated
-gain, a loss before a gain, a regain of an initially active character,
-bad parent or row references, reversed row assignments and an unknown
-coordinate. Both validators reject negative and oversized support and
-prescription masks. The loss checker also rejects out-of-range losses,
-crossing events, a loss touching a positive row and a crossing prescription.
-Other controls include one-shot iterators, a legal loss, coincident
-clades with both signs, empty dimensions, the infeasible four-cycle and its one-bit repair
-$12,13,24,4$, and the trial requiring a second propagation round in
-Section~\ref{sec:algorithm}. The program uses explicit exceptions.
-A syntax-tree check excludes direct calls to dynamic evaluation or
-execution, empty \texttt{pass} statements and Python \texttt{assert}
-statements.
+The program checks the explicit examples, both batch orders on five
+rows and all six on six rows, the projections in
+Appendix~\ref{sec:boolean} and the exact active-list recurrence on
+$L^k(H_0)$ through $k=8$. On $K_k$ it checks the displayed certificates,
+both bad prefixes and at least $2^k$ total calls through $k=8$ for
+the filtered active variants and the chain variant with the shortcut,
+and through $k=4$ for the ordinary variants. It counts recursive calls,
+not visits to a particular base instance.
 
-\section*{Formalization}
-The main results of this paper have also been formally verified end to end
-in Lean~4 (Lean~4.35.0; 10 files, 6,238 lines, with zero \texttt{sorry},
-\texttt{admit}, custom axioms, \texttt{native\_decide}, or unsafe constructs)
-in the \texttt{lean/} directory of the
-\href{https://github.com/zxcipo753/persistent-phylogeny-1-dollo-polynomial-time}{accompanying repository}
-and archival deposit.
-The module \texttt{PersistentPhylogeny.MainTheorem} exports the main
-theorem declarations \texttt{theorem1\_main}, \texttt{theorem1\_zero\_root}, and
-\texttt{theorem1\_full\_polytime} (Theorem~\ref{thm:main}, including the
-$\le 2m$ edge, $\le 2m$ outer-iteration, $\le m^2$ closure-trial, $\le 2n$
-active-set, and $\le 32n^3m^3$ bit-operation bounds),
-\texttt{lemma2\_main} (Lemma~\ref{lem:pairs}),
-\texttt{lemma3\_main} (Lemma~\ref{lem:force}),
-\texttt{theorem4\_main} and \texttt{theorem4\_close\_main}
-(Theorem~\ref{thm:extension}, together with \texttt{laminar\_card\_bound\_main}),
-\texttt{corollary6\_main} (Corollary~\ref{cor:reduce}), and
-\texttt{lemma7\_main} (Lemma~\ref{lem:ordinary}).
-The same module also exports formal proofs of the explicit families,
-exponential branching counts, and Boolean obstructions of
-Sections~\ref{sec:algorithm}--\ref{sec:boolean} (covering the two-sweep,
-four-row, six-row, shortcut, $H_0$, $J_k$, $K_k$, exact call-count,
-majority-closure, and four-arm Helly claims) together with the decidable
-non-vacuity witness \texttt{nonvacuity\_recognize\_yes\_and\_no}.
+\section{Formal statements}\label{sec:lean}
 
-Five definitional (\texttt{rfl}) specification gates---\texttt{spec\_gate\_rfl\_theorem1},
-\texttt{spec\_gate\_rfl\_lemma2}, \texttt{spec\_gate\_rfl\_lemma3},
-\texttt{spec\_gate\_rfl\_theorem4}, and \texttt{spec\_gate\_rfl\_corollary6}---equate
-the standalone statements in \texttt{PersistentPhylogeny.SpecGate} directly
-to the expanded textbook definitions. All 28 exported declarations depend
-solely on the three standard Lean axioms
-$\{\texttt{propext},\,\texttt{Classical.choice},\,\texttt{Quot.sound}\}$.
-The development compiles under \texttt{lake --wfail build} with zero
-warnings, exports 7,262 declarations via \texttt{leanexport}, and passes
-independent replay in \texttt{leanchecker}, \texttt{leanchecker-paranoid},
-and the independent Rust kernel \texttt{nanoda\_bin} (7,965 checked
-declarations, zero errors), reproducible via \texttt{lean/check\_lean.py}.
+The Lean~4.35.0 development in \texttt{lean/} (Mathlib revision
+\texttt{56a00585}) comprises 102 files and 30{,}966 lines of code with
+zero \texttt{sorry}, zero \texttt{admit}, zero custom axioms, and zero
+\texttt{native\_decide}. All 822 exported targets (204 registered
+specifications, 408 definitional \texttt{rfl} gates, 204
+implementation references, and the master audit bundle) depend solely
+on the standard axioms \texttt{propext}, \texttt{Classical.choice},
+and \texttt{Quot.sound}. They pass \texttt{lake --wfail build} with
+zero warnings, and the identical proof export (12{,}235 top-level
+declarations, checked as 13{,}112 declarations by \texttt{nanoda\_bin})
+passes \texttt{leanchecker --from-export},
+\texttt{leanchecker-paranoid --from-export}, and the independent Rust
+kernel \texttt{nanoda\_bin} with zero errors.
 
-\section*{Author contributions and use of AI}
-Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, and take responsibility for the content of the paper. An AI assistant (Antigravity) contributed to proof exploration, verification scripting, Lean 4 formalization, and manuscript drafting.
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{Theorem~\ref{thm:main}, Lemmas~\ref{lem:pairs}--\ref{lem:force},
+Theorem~\ref{thm:extension}, Lemma~\ref{lem:components},
+Corollary~\ref{cor:reduce}, Lemma~\ref{lem:ordinary}.}
+Lean verifies the paired-event characterization, hereditary forcing
+and extension with containment (retaining separate rules for repeated
+supports), component reductions, ordinary retries across all permitted
+orders, and recognition and compact reconstruction (\(\le 2m\) edges)
+with linear query bounds (\(\le 400m\) queries in the whole run,
+\(3m\) in direct reconstruction, and the three-row \(m\)-query lower
+bound). For dense inputs it bounds block charges
+(\(\le 6{,}600{,}000\,nm\min\{n,m\}\)) and reserved storage
+(\(\le 4{,}096\,nm\)) for a round-robin schedule.
+\item \emph{Sections~\ref{sec:uniqueness}--\ref{sec:layers}.}
+Lean verifies the small obstructions, hidden columns, split and
+shortcut examples, active count \(3\cdot 2^k - 2\) on the cycle family
+\(F_k\), and ordinary failed-trial cost \(\ge 2^k\) on feasible
+\(K_k\) in specified packed and expanded search models. Equivalence
+with the flat bit-mask evaluator at arbitrary depth remains open on
+paper, as do minimality and the full range of shortcut conventions.
+\item \emph{Theorem~\ref{thm:joint} and Appendix~\ref{sec:boolean}.}
+Lean verifies the three Boolean projections, majority and four-arm
+obstructions, the \(b\le 1\) algorithm in a charged model
+(\(\le 4{,}096(n+m+1)^6\) steps), a polynomial certificate verifier,
+both directions of the explicit quadratic reduction from degree-four
+graph three-colourability to every fixed \(b\ge 2\) (whose classical
+NP-hardness we cite externally), and the \(3^k\) negative-oracle lower
+bound.
+\item \emph{Theorem~\ref{thm:linear} and Appendix~\ref{sec:intervals}.}
+Lean verifies supplied-order checking and execution in the charged
+model (\(\le 6{,}600{,}007\,nm\) work) and the adaptive
+\((n-4)(m-3)\) cell-probe lower bound for \(n\ge 5, m\ge 4\). After
+successful unrestricted reconstruction Lean proves that a suitable
+two-interval order exists; extracting it from the returned tree in
+linear time, together with the word-RAM bit-array and complement
+lookup implementation, is justified on paper.
+\end{itemize}
 
-\begin{thebibliography}{9}
-\raggedright
+\section{Linear overhead from a row order}\label{sec:intervals}
 
-\bibitem{goldberg}
-L.~A. Goldberg, P.~W. Goldberg, C.~A. Phillips, E.~Sweedyk, and T.~Warnow.
-\emph{Minimizing phylogenetic number to find good evolutionary trees}.
-Discrete Applied Mathematics \textbf{71}(1--3) (1996), 111--136.
-\href{https://doi.org/10.1016/S0166-218X(96)00060-1}{doi:10.1016/S0166-218X(96)00060-1}.
+We use the two-interval observation and sparse graph of~\cite[\S4]{companion}.
+We need only one prefix of a growth order and find it by halving.
 
-\bibitem{cladistic}
-J.~Ma\v{n}uch, M.~Patterson, and A.~Gupta.
-\emph{Towards a Characterisation of the Generalised Cladistic Character
-Compatibility Problem for Non-branching Character Trees}.
-In \emph{Bioinformatics Research and Applications (ISBRA 2011)},
-Lecture Notes in Computer Science \textbf{6674}, Springer (2011), 440--451.
-\href{https://doi.org/10.1007/978-3-642-21260-4_41}{doi:10.1007/978-3-642-21260-4\_41}.
+\begin{theorem}\label{thm:linear}
+Given an order of the rows in which every initially inactive support
+is a union of at most two intervals, Theorem~\ref{thm:main} holds with
+$O(nm)$ additional time. For arbitrary inputs it suffices to make one
+additional call to unrestricted zero-root reconstruction on the
+initially inactive columns.
+\end{theorem}
 
-\bibitem{paired}
-P.~Bonizzoni, C.~Braghin, R.~Dondi, and G.~Trucco.
-\emph{The binary perfect phylogeny with persistent characters}.
-Theoretical Computer Science \textbf{454} (2012), 51--63.
-\href{https://doi.org/10.1016/j.tcs.2012.05.035}{doi:10.1016/j.tcs.2012.05.035}.
-\href{https://arxiv.org/abs/1110.6739}{arXiv:1110.6739}.
+\begin{proof}
+If the unrestricted call rejects, no solution exists. Otherwise list
+observations in depth-first order, visiting a vertex's own observations
+on entry. Each gain is an interval, as is the loss it contains.
+Their difference has at most two runs. The order need not describe any
+solution of the constrained problem. Retain its ranks and the endpoints
+of each support, obtainable by a dense scan. The scan also checks a supplied order. A failed check only invalidates that order. With no inactive columns take any order.
 
-\bibitem{constrained}
-P.~Bonizzoni, A.~P.~Carrieri, G.~Della Vedova, and G.~Trucco.
-\emph{Explaining evolution via constrained persistent perfect phylogeny}.
-BMC Genomics \textbf{15}(Suppl~6) (2014), Article~S10.
-\href{https://doi.org/10.1186/1471-2164-15-S6-S10}{doi:10.1186/1471-2164-15-S6-S10}.
-Related preprint, \emph{Algorithms for the Constrained Perfect Phylogeny
-with Persistent Characters}, \href{https://arxiv.org/abs/1405.7497}{arXiv:1405.7497}.
+\paragraph{Updating clades.}
+Keep the row classes of Section~\ref{sec:oracle}, with their original
+indices. For a proposed union of classes, mark its leaves and count
+marked leaves below each node in postorder. A partially marked node
+that does not contain all marks crosses the proposal. Otherwise locate
+the smallest node containing all marks. It either equals the proposed
+set or has a collection of fully marked children to group under the
+new node. Empty sets are omitted. This takes $O(n)$ time per attempt.
+Store clade vectors once, with events referring to their nodes.
+For a new clade compute prefix sums of its row indicators in rank order.
+Two interval sums give its intersection size with each support and
+hence a crossing test in constant time. A scan costs $O(n+m)$.
+Forming a forced pair and preparing its query take $O(n)$ additional
+time. All clades used here are unions of classes since the supports
+and initial prescriptions are.
 
-\bibitem{gusfield}
-D.~Gusfield.
-\emph{Persistent Phylogeny: A Galled-Tree and Integer Linear Programming Approach}.
-\href{https://arxiv.org/abs/1506.00678}{arXiv:1506.00678}, 2015.
+\paragraph{Choosing candidates.}
+In $O(n)$ time locate the smallest container $H$ of one live support
+by counting marked leaves as above. Use prefix sums for $H$ to
+identify the live supports inside it. Order its children by the minimum
+rank in each, using a scan of row ranks. On this list of representatives
+each support induces at most two intervals. A prefix count of
+representatives converts their endpoints in constant time per support.
+For a strict subset of $H$, hitting at least two representatives is
+equivalent to meeting at least two children, since a live support
+meeting two children contains both in full. Such a support projects
+exactly. Handle equality, leaf nodes and missing single children as
+in Section~\ref{sec:cost}, paying $O(n)$ separately per queried column.
 
-\bibitem{general}
-P.~Bonizzoni, G.~Della Vedova, M.~Soto Gomez, and G.~Trucco.
-\emph{On Computing the Dollo-1 phylogeny in polynomial time}.
-\href{https://arxiv.org/abs/1611.01017v2}{arXiv:1611.01017v2},
-submitted November 3, 2016, revised June 16, 2025.
+For the remaining supports build a graph on the ordered children.
+Connect consecutive positions of each run and join the first positions
+of the two runs of any two-run support. Keep a covering support as
+label on each edge. Only one label is needed per consecutive pair.
+In a scan, keep the run with furthest right endpoint among those
+starting at or before the current position, using buckets by left
+endpoint. This constructs the graph in $O(n+m)$ time. It preserves
+components because each support induces a connected graph and each
+edge lies in its label. If connected, traverse from a vertex of any
+support. List that support first and append the label of each discovery
+edge. Each appended label meets the preceding union at the previously visited
+endpoint, and the list covers all $d$ children. Redundant steps do
+not affect the first prefix covering at least $d-1$ children.
 
-\bibitem{maximal}
-P.~Bonizzoni, G.~Della Vedova, M.~Soto Gomez, and G.~Trucco.
-\emph{On recognizing graphs representing persistent perfect phylogenies}.
-Natural Computing \textbf{24}(3) (2025), 781--795.
-\href{https://doi.org/10.1007/s11047-025-10039-4}{doi:10.1007/s11047-025-10039-4}.
-\href{https://arxiv.org/abs/2507.18281v1}{arXiv:2507.18281v1}.
+\paragraph{Finding that prefix.}
+Represent the runs of the list by half-open intervals on $[0,d)$
+with integer endpoints. Tag each endpoint by its list index and
+bucket-sort the events by position. Add permanent outer endpoints.
+Give the gap between consecutive events weight equal to its length,
+zero for ties. Seek the first index at which at most one unit of
+weight remains uncovered.
 
-\bibitem{dolphyin}
-D.~W. Feng and M.~El-Kebir.
-\emph{Dolphyin: a combinatorial algorithm for identifying 1-Dollo phylogenies in cancer}.
-Algorithms for Molecular Biology \textbf{21}(1) (2026), Article~11.
-\href{https://doi.org/10.1186/s13015-026-00303-2}{doi:10.1186/s13015-026-00303-2}.
+Split the current index range into two consecutive halves. Sweep
+the events, counting the intervals of the first half covering each
+gap. If the weight left uncovered by this half is at most one,
+discard the second half. Otherwise accept the first half permanently,
+set the weights of the gaps it covers to zero and continue with the
+second half. In either case delete discarded or accepted events and
+add the weights of adjacent gaps when coalescing them. This preserves
+the number of still uncovered positions tested by any prefix of the
+surviving list, since none of its intervals has an endpoint inside a
+merged gap. Each step is linear in the surviving list length, with
+at most four events per index. Halving therefore costs linear time
+in total. At the sole remaining index recover $K$ and compute the union $R$
+of the earlier labels by one interval difference-array scan. This
+gives~\eqref{eq:offers} in $O(n+m)$ time.
 
-\end{thebibliography}
+\paragraph{Total cost.}
+Copy the tree links, column records and references to immutable vectors
+in $O(n+m)$ time at a trial start. Use the doubling schedule with initial
+budget $n+m$, charging $n+m$ per start and new clade, and $n$ per
+forced column. Retain vector storage only for the base and a constant
+number of trials. The $O(h)$ passes and winning refinements contribute
+$O((n+m)h)$ for starts, scans and candidate selection. The $O(m)$
+initial or compulsory attempts, forced columns in winners and
+one-child queries cost $O(nm)$, counting each new clade scan separately
+among the $O(h)$ scans. One final failure has the same bound. The
+geometric estimate of Section~\ref{sec:cost} now gives $O(nm)$ work
+including abandoned trials and $O(m)$ queries, since each trial
+query is charged $n$ units. For output traverse
+the hierarchy, passing down the last event vertex as in
+Lemma~\ref{lem:pairs}. The class leaves supply all row placements.
+\end{proof}
+
+\paragraph{Using the companion algorithm.}
+The unrooted reconstruction theorem of~\cite[Theorem~1]{companion}
+with no prescribed splits gives the needed call in $O(nm)$ time and
+space. Add an all-zero observation, root the returned tree there and
+use the connected-region argument in Section~\ref{sec:intro}. A constant
+zero column may be cleared throughout. Thus with that result the full
+overhead is linear in the dense input size.
+
+Unrestricted deterministic zero-root decision needs at least
+$(n-4)(m-3)$ cell probes for $n\ge5$, $m\ge4$. Extend the three arms
+$12,13,14$ by $m-3$ singleton gains at row 1 and place the extra rows
+at the root. Flipping any entry in those columns at row $x\ge5$ gives
+the four arms of Appendix~\ref{sec:boolean} by restriction. Each such
+cell must be read on the feasible input.
+
 \end{document}

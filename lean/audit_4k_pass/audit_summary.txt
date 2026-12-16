@@ -1,0 +1,10 @@
+Source audit OK. 102 files, 30966 lines, 0 forbidden constructs.
+All 204 registered statements, both rfl gates, closed bundle and 822 targets present.
+Open proof obligations: 3. See COVERAGE.md.
+Definition checks passed in 64 algorithm and encoding modules.
+Warning-strict build passed.
+All axiom reports checked.
+Checked proof terms and axiom whitelist in export 9b1727c31d7c2a22d5cdbab74e396fa4babdd79a6d4720b02100f6abc0ab255a.
+leanchecker replay passed.
+leanchecker-paranoid replay passed.
+Rust replay passed.
